@@ -52,7 +52,8 @@
     "latitude": null,
     "longitude": null,
     "cuisine": [
-      "Andhra Biriyani"
+      "Andhra Biriyani",
+      "Biriyani"
     ],
     "external_place_id": null,
     "created_at": "2026-12-29T12:00:00Z"
