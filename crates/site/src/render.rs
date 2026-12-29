@@ -3,10 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use askama::Template;
-use domain::{
-    Category, Dataset, Restaurant, Uuid, Visit, calculated_rating, mean, normalize,
-    per_person_paise, visit_rating,
-};
+use domain::{Category, Dataset, Restaurant, Uuid, mean, normalize, overall, per_person_paise};
 use serde::{Deserialize, Serialize};
 
 use crate::{Result, cuisines::GROUPS, hash};
@@ -27,8 +24,6 @@ pub struct Ctx {
     // The rest depends on the data and is filled in by `pages`.
     #[serde(skip)]
     pub restaurants_json: String,
-    #[serde(skip)]
-    pub visits_json: String,
     #[serde(skip)]
     pub search_json: String,
     /// This struct as JSON, for the edit page to pass back to `save`.
@@ -142,51 +137,24 @@ struct Place<'a> {
     to: &'static str,
     pills: Vec<Pill<'a>>,
     art_label: String,
-    /// Average category scores shown on the card.
-    summary: Vec<Line<'a>>,
+    ratings: Vec<Line<'a>>,
     url: String,
     location: String,
     rating: Option<f64>,
     score: String,
-    visits: Vec<Meal<'a>>,
     per_person: Option<f64>,
     per_person_label: String,
-    average_bill: String,
-    last: String,
+    bill: String,
+    /// Day of the last visit, for people. Empty if unknown.
+    date: String,
     hygiene: Option<f64>,
     vfm: Option<f64>,
-    dishes: Vec<&'a str>,
 }
 
 impl Place<'_> {
     /// Sortable number for a data attribute, empty when unknown.
     fn num(&self, v: &Option<f64>) -> String {
         v.map_or(String::new(), |v| format!("{v:.4}"))
-    }
-    fn meals(&self) -> String {
-        plural(self.visits.len(), "visit")
-    }
-}
-
-struct Meal<'a> {
-    v: &'a Visit,
-    date: String,
-    rating: Option<f64>,
-    score: String,
-    calculated: String,
-    differs: bool,
-    bill: String,
-    per_person: String,
-    ratings: Vec<Line<'a>>,
-}
-
-impl Meal<'_> {
-    fn out_of_five(&self) -> String {
-        if self.rating.is_some() {
-            format!("{} out of 5", self.score)
-        } else {
-            "Not rated".into()
-        }
     }
 }
 
@@ -228,7 +196,6 @@ struct Row {
 struct Index<'a> {
     s: &'a Ctx,
     restaurants: String,
-    visits: String,
     average: String,
     has_average: bool,
     places: &'a [Place<'a>],
@@ -324,53 +291,17 @@ fn rupees(paise: Option<f64>) -> String {
 }
 
 /// "2026-12-29" to "29 Dec 2026".
-fn date_label(date: Option<&str>) -> String {
+fn date_label(date: &str) -> String {
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
-    date.and_then(|d| {
-        let mut parts = d.split('-');
+    (|| {
+        let mut parts = date.split('-');
         let (y, m, d) = (parts.next()?, parts.next()?, parts.next()?);
         let month = MONTHS.get(m.parse::<usize>().ok()?.checked_sub(1)?)?;
         Some(format!("{} {month} {y}", d.trim_start_matches('0')))
-    })
-    .unwrap_or_else(|| "Date not recorded".into())
-}
-
-fn meal<'a>(v: &'a Visit, data: &'a Dataset) -> Meal<'a> {
-    let calculated = score(calculated_rating(v, &data.categories));
-    let rating = visit_rating(v, &data.categories);
-    Meal {
-        v,
-        date: date_label(v.visited_at.as_deref()),
-        rating,
-        score: score(rating),
-        differs: v.legacy_overall_rating.is_some() && calculated != score(rating),
-        calculated,
-        bill: rupees(v.bill_amount_paise.map(|p| p as f64)),
-        per_person: rupees(per_person_paise(v)),
-        ratings: data
-            .categories
-            .iter()
-            .filter(|c| c.enabled || v.ratings.contains_key(&c.id))
-            .map(|c| {
-                line(
-                    &c.name,
-                    v.ratings
-                        .get(&c.id)
-                        .copied()
-                        .flatten()
-                        .map(|h| f64::from(h) / 100.0),
-                    v.rating_comments.get(&c.id).map_or("", String::as_str),
-                )
-            })
-            .collect(),
-    }
-}
-
-/// Newest first. Undated visits go last, then by when they were recorded.
-fn recency(v: &Visit) -> (&str, &str) {
-    (v.visited_at.as_deref().unwrap_or(""), &v.created_at)
+    })()
+    .unwrap_or_default()
 }
 
 fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
@@ -386,32 +317,10 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
             }
             slugs.insert(slug.clone(), r.id);
 
-            let mut visits: Vec<&Visit> = data
-                .visits
-                .iter()
-                .filter(|v| v.restaurant_id == r.id)
-                .collect();
-            visits.sort_by(|a, b| recency(b).cmp(&recency(a)));
-            let average = |id: &str| {
-                mean(
-                    visits
-                        .iter()
-                        .filter_map(|v| (*v.ratings.get(id)?).map(|s| f64::from(s) / 100.0)),
-                )
-            };
-            let mut seen = BTreeSet::new();
-            let rating = mean(
-                visits
-                    .iter()
-                    .filter_map(|v| visit_rating(v, &data.categories)),
-            );
-            let per_person = mean(visits.iter().filter_map(|v| per_person_paise(v)));
-            let dishes: Vec<&str> = visits
-                .iter()
-                .flat_map(|v| &v.best_dishes)
-                .filter(|d| seen.insert(normalize(d)))
-                .map(String::as_str)
-                .collect();
+            let value = |id: &str| (*r.ratings.get(id)?).map(|s| f64::from(s) / 100.0);
+            let rating = overall(r, &data.categories);
+            let per_person = per_person_paise(r);
+            let dishes: Vec<&str> = r.best_dishes.iter().map(String::as_str).collect();
             let (from, to) = GRADIENTS[number % GRADIENTS.len()];
             Place {
                 r,
@@ -425,11 +334,14 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
                 } else {
                     format!("Best dishes: {}", dishes.join(", "))
                 },
-                summary: data
+                ratings: data
                     .categories
                     .iter()
                     .filter(|c| c.enabled)
-                    .map(|c| line(&c.name, average(&c.id), ""))
+                    .map(|c| {
+                        let comment = r.rating_comments.get(&c.id).map_or("", String::as_str);
+                        line(&c.name, value(&c.id), comment)
+                    })
                     .collect(),
                 url: format!("{base}/restaurants/{slug}/"),
                 location: if normalize(&r.address).contains(&normalize(&r.city)) {
@@ -441,19 +353,10 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
                 score: score(rating),
                 per_person,
                 per_person_label: rupees(per_person),
-                average_bill: rupees(mean(
-                    visits
-                        .iter()
-                        .filter_map(|v| v.bill_amount_paise.map(|p| p as f64)),
-                )),
-                last: visits
-                    .first()
-                    .and_then(|v| v.visited_at.clone())
-                    .unwrap_or_default(),
-                hygiene: average("hygiene"),
-                vfm: average("vfm"),
-                dishes,
-                visits: visits.iter().map(|v| meal(v, data)).collect(),
+                bill: rupees(r.bill_amount_paise.map(|p| p as f64)),
+                date: date_label(r.visited_at.as_deref().unwrap_or_default()),
+                hygiene: value("hygiene"),
+                vfm: value("vfm"),
             }
         })
         .collect();
@@ -548,10 +451,8 @@ pub fn pages(data: &Dataset, mut s: Ctx) -> Result<Site> {
         .map(|r| {
             let mut text = vec![r.name.as_str(), &r.address, &r.city];
             text.extend(r.cuisine.iter().map(String::as_str));
-            for v in data.visits.iter().filter(|v| v.restaurant_id == r.id) {
-                text.extend(v.best_dishes.iter().map(String::as_str));
-                text.extend([v.verdict.as_str(), &v.notes]);
-            }
+            text.extend(r.best_dishes.iter().map(String::as_str));
+            text.extend([r.verdict.as_str(), &r.notes]);
             (r.id, text.join(" \n "))
         })
         .collect();
@@ -562,15 +463,9 @@ pub fn pages(data: &Dataset, mut s: Ctx) -> Result<Site> {
         url
     };
     let restaurants_json = serde_json::to_string(&data.restaurants).map_err(text)?;
-    let visits_json = serde_json::to_string(&data.visits).map_err(text)?;
     let categories_json = serde_json::to_string(&data.categories).map_err(text)?;
-    let version = hash(
-        [&*restaurants_json, &visits_json, &categories_json]
-            .concat()
-            .as_bytes(),
-    );
+    let version = hash([&*restaurants_json, &categories_json].concat().as_bytes());
     s.restaurants_json = asset("restaurants", restaurants_json);
-    s.visits_json = asset("visits", visits_json);
     s.search_json = asset("search", serde_json::to_string(&search).map_err(text)?);
     files.push(("version.json".into(), format!("\"{version}\"")));
 
@@ -580,11 +475,7 @@ pub fn pages(data: &Dataset, mut s: Ctx) -> Result<Site> {
         Ok(())
     };
     let places = places(data, &base);
-    let average = mean(
-        data.visits
-            .iter()
-            .filter_map(|v| visit_rating(v, &data.categories)),
-    );
+    let average = mean(places.iter().filter_map(|p| p.rating));
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     for c in data.restaurants.iter().flat_map(|r| &r.cuisine) {
         *counts.entry(c).or_default() += 1;
@@ -596,7 +487,6 @@ pub fn pages(data: &Dataset, mut s: Ctx) -> Result<Site> {
         &Index {
             s: &s,
             restaurants: plural(data.restaurants.len(), "restaurant"),
-            visits: plural(data.visits.len(), "visit"),
             average: score(average),
             has_average: average.is_some(),
             places: &places,
@@ -613,12 +503,6 @@ pub fn pages(data: &Dataset, mut s: Ctx) -> Result<Site> {
         ranking("Highest rated", &places, |p| p.rating, |p| p.score.clone()),
         cuisines(&places),
         ranking("Best value for money", &places, |p| p.vfm, |p| score(p.vfm)),
-        ranking(
-            "Most visited",
-            &places,
-            |p| Some(p.visits.len() as f64).filter(|n| *n > 0.0),
-            |p| p.meals(),
-        ),
     ];
     lists.retain(|l| !l.rows.is_empty());
     page(
@@ -626,11 +510,11 @@ pub fn pages(data: &Dataset, mut s: Ctx) -> Result<Site> {
         &Statistics {
             s: &s,
             average_bill: rupees(mean(
-                data.visits
+                data.restaurants
                     .iter()
-                    .filter_map(|v| v.bill_amount_paise.map(|p| p as f64)),
+                    .filter_map(|r| r.bill_amount_paise.map(|p| p as f64)),
             )),
-            per_person: rupees(mean(data.visits.iter().filter_map(per_person_paise))),
+            per_person: rupees(mean(data.restaurants.iter().filter_map(per_person_paise))),
             lists,
         },
     )?;
@@ -673,7 +557,7 @@ mod tests {
         assert_eq!(score(Some(3.75)), "3.75");
         assert_eq!(score(Some(29.0 / 6.0)), "4.83");
         assert_eq!(score(Some(4.0)), "4.0");
-        assert_eq!(date_label(Some("2026-01-05")), "5 Jan 2026");
-        assert_eq!(date_label(None), "Date not recorded");
+        assert_eq!(date_label("2026-01-05"), "5 Jan 2026");
+        assert_eq!(date_label(""), "");
     }
 }

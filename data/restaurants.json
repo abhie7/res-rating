@@ -12,7 +12,34 @@
       "Southeast Asian"
     ],
     "external_place_id": null,
-    "created_at": "2026-12-29T10:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 316600,
+    "people_count": 2,
+    "best_dishes": [
+      "Charsiu",
+      "Redang",
+      "Lemak Rice",
+      "Char Kway Teow Noodles Seafood"
+    ],
+    "verdict": "Great quality food, great service.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 400,
+      "drinks": null,
+      "hospitality": 400,
+      "hygiene": 300,
+      "location": 400,
+      "noise": 350,
+      "portion": 350,
+      "quality": 450,
+      "taste": 450,
+      "vfm": 500,
+      "waiting_time": 400
+    },
+    "created_at": "2026-12-29T10:00:00Z",
+    "updated_at": "2026-12-29T10:00:00Z",
+    "version": 1
   },
   {
     "id": "51dfff23-e18b-5d6d-a410-ba60a801b034",
@@ -26,7 +53,29 @@
       "Japanese"
     ],
     "external_place_id": "osm:N10241529218",
-    "created_at": "2026-12-29T07:53:02Z"
+    "visited_at": null,
+    "bill_amount_paise": null,
+    "people_count": null,
+    "best_dishes": [],
+    "verdict": "",
+    "notes": "",
+    "ratings": {
+      "ambience": null,
+      "comfort": null,
+      "drinks": null,
+      "hospitality": null,
+      "hygiene": null,
+      "location": null,
+      "noise": null,
+      "portion": null,
+      "quality": null,
+      "taste": null,
+      "vfm": null,
+      "waiting_time": null
+    },
+    "created_at": "2026-12-29T07:53:02Z",
+    "updated_at": "2026-12-29T07:53:02Z",
+    "version": 1
   },
   {
     "id": "2c5c2404-995d-52e6-93a5-75a35262a95c",
@@ -41,7 +90,31 @@
       "Experimental"
     ],
     "external_place_id": "osm:N10051816953",
-    "created_at": "2026-12-29T12:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 121300,
+    "people_count": 2,
+    "best_dishes": [
+      "Pain Au Chocolat"
+    ],
+    "verdict": "Bang average everything, nothing extraordinary.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 350,
+      "drinks": 300,
+      "hospitality": 200,
+      "hygiene": 350,
+      "location": 400,
+      "noise": 400,
+      "portion": 350,
+      "quality": 350,
+      "taste": 300,
+      "vfm": 200,
+      "waiting_time": 300
+    },
+    "created_at": "2026-12-29T12:00:00Z",
+    "updated_at": "2026-12-29T12:00:00Z",
+    "version": 1
   },
   {
     "id": "2c992ca3-a87a-5ed8-808c-beed1c28a584",
@@ -56,7 +129,31 @@
       "Biriyani"
     ],
     "external_place_id": null,
-    "created_at": "2026-12-29T12:00:00Z"
+    "visited_at": "2026-12-26",
+    "bill_amount_paise": 69000,
+    "people_count": 2,
+    "best_dishes": [
+      "Biriyani"
+    ],
+    "verdict": "Goat.",
+    "notes": "",
+    "ratings": {
+      "ambience": null,
+      "comfort": null,
+      "drinks": null,
+      "hospitality": null,
+      "hygiene": null,
+      "location": null,
+      "noise": null,
+      "portion": 500,
+      "quality": 400,
+      "taste": 450,
+      "vfm": 500,
+      "waiting_time": 450
+    },
+    "created_at": "2026-12-29T12:00:00Z",
+    "updated_at": "2026-12-29T08:15:37Z",
+    "version": 2
   },
   {
     "id": "054b1013-9002-58f1-93f8-5346e57d88f6",
@@ -70,7 +167,31 @@
       "Japanese"
     ],
     "external_place_id": "osm:N12158796350",
-    "created_at": "2026-12-29T12:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 603800,
+    "people_count": 2,
+    "best_dishes": [
+      "Sake"
+    ],
+    "verdict": "good food but expensive. Also added service charge voluntarily.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 350,
+      "drinks": 450,
+      "hospitality": 325,
+      "hygiene": null,
+      "location": 350,
+      "noise": 375,
+      "portion": 375,
+      "quality": 400,
+      "taste": 400,
+      "vfm": 250,
+      "waiting_time": 450
+    },
+    "created_at": "2026-12-29T12:00:00Z",
+    "updated_at": "2026-12-29T12:00:00Z",
+    "version": 1
   },
   {
     "id": "74b3f66a-17fc-57cc-ac51-7f2d5b02a037",
@@ -84,7 +205,31 @@
       "Pizza"
     ],
     "external_place_id": "osm:N12521903069",
-    "created_at": "2026-12-29T12:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 283000,
+    "people_count": 2,
+    "best_dishes": [
+      "Vinaigrette Salad"
+    ],
+    "verdict": "good bread/base, drinks are weak and could be avoided. Better pizza toppings could be decided as it could be overwhelming.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 300,
+      "drinks": 300,
+      "hospitality": 400,
+      "hygiene": null,
+      "location": 350,
+      "noise": 400,
+      "portion": 400,
+      "quality": 425,
+      "taste": 350,
+      "vfm": 400,
+      "waiting_time": 350
+    },
+    "created_at": "2026-12-29T12:00:00Z",
+    "updated_at": "2026-12-29T12:00:00Z",
+    "version": 1
   },
   {
     "id": "6be15f51-83e6-5a65-8d83-7c48c4a3d509",
@@ -99,7 +244,32 @@
       "American"
     ],
     "external_place_id": "osm:N660666066",
-    "created_at": "2026-12-29T12:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 397400,
+    "people_count": 2,
+    "best_dishes": [
+      "Caesar Salad",
+      "Calamari"
+    ],
+    "verdict": "no marbelling, rubbery steak, too many veges, stale gravy, mid overall",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 300,
+      "drinks": 300,
+      "hospitality": 300,
+      "hygiene": null,
+      "location": 300,
+      "noise": 300,
+      "portion": 400,
+      "quality": 250,
+      "taste": 325,
+      "vfm": 300,
+      "waiting_time": 400
+    },
+    "created_at": "2026-12-29T12:00:00Z",
+    "updated_at": "2026-12-29T12:00:00Z",
+    "version": 1
   },
   {
     "id": "9732e4de-96fb-5405-a026-d2c52b49a362",
@@ -114,7 +284,31 @@
       "Asian"
     ],
     "external_place_id": "osm:N9144230968",
-    "created_at": "2026-12-29T13:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 322000,
+    "people_count": 6,
+    "best_dishes": [
+      "Yakimeshi Fried Rice"
+    ],
+    "verdict": "VFM, Good food, Realtime speed",
+    "notes": "",
+    "ratings": {
+      "ambience": 350,
+      "comfort": 375,
+      "drinks": 200,
+      "hospitality": 400,
+      "hygiene": null,
+      "location": 400,
+      "noise": 400,
+      "portion": 350,
+      "quality": 400,
+      "taste": 415,
+      "vfm": 500,
+      "waiting_time": 500
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
   },
   {
     "id": "9c13542f-0c8c-5aa1-8584-58d206d87b47",
@@ -129,7 +323,33 @@
       "Hamburger"
     ],
     "external_place_id": "osm:N12949903692",
-    "created_at": "2026-12-29T13:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 126600,
+    "people_count": 2,
+    "best_dishes": [
+      "Dip sauce",
+      "Thicc as Cluck",
+      "Chick Magnet"
+    ],
+    "verdict": "Good Burgers, the best sauce ever 🤌🏼",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 400,
+      "drinks": null,
+      "hospitality": 250,
+      "hygiene": null,
+      "location": 400,
+      "noise": 450,
+      "portion": 450,
+      "quality": 400,
+      "taste": 400,
+      "vfm": 275,
+      "waiting_time": 450
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T09:05:04.350Z",
+    "version": 2
   },
   {
     "id": "6119d88a-26f1-5cd7-99bd-1dce2bfc6c72",
@@ -145,7 +365,29 @@
       "Continental"
     ],
     "external_place_id": "osm:N12492736881",
-    "created_at": "2026-12-29T13:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 248900,
+    "people_count": 5,
+    "best_dishes": [],
+    "verdict": "Shit.",
+    "notes": "",
+    "ratings": {
+      "ambience": 0,
+      "comfort": 100,
+      "drinks": 100,
+      "hospitality": -200,
+      "hygiene": null,
+      "location": 300,
+      "noise": 0,
+      "portion": 200,
+      "quality": 100,
+      "taste": 100,
+      "vfm": 100,
+      "waiting_time": 200
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
   },
   {
     "id": "5dd47c53-fe6b-57ca-b196-cdfcfeb274af",
@@ -160,7 +402,34 @@
       "Bar"
     ],
     "external_place_id": "osm:N13468335074",
-    "created_at": "2026-12-29T13:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 928900,
+    "people_count": 5,
+    "best_dishes": [
+      "Avo Salad",
+      "Wild Mushroom Risotto",
+      "Cocktails",
+      "Red Thai Curry"
+    ],
+    "verdict": "Absolutely Phenomenal. Everything was perfect. No complaints. Best yet.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 350,
+      "drinks": 400,
+      "hospitality": 425,
+      "hygiene": null,
+      "location": 350,
+      "noise": 400,
+      "portion": 425,
+      "quality": 400,
+      "taste": 400,
+      "vfm": 300,
+      "waiting_time": 400
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
   },
   {
     "id": "b1c289a6-d9e6-5555-a629-7a0397d90696",
@@ -175,7 +444,29 @@
       "Bar"
     ],
     "external_place_id": "osm:N9144230969",
-    "created_at": "2026-12-29T13:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 358600,
+    "people_count": 6,
+    "best_dishes": [],
+    "verdict": "Bad food. No after meal satisfaction.",
+    "notes": "",
+    "ratings": {
+      "ambience": 300,
+      "comfort": 200,
+      "drinks": null,
+      "hospitality": 400,
+      "hygiene": null,
+      "location": 400,
+      "noise": 300,
+      "portion": 200,
+      "quality": 200,
+      "taste": 150,
+      "vfm": 100,
+      "waiting_time": 450
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
   },
   {
     "id": "a03dd540-e55f-5356-b874-6e0c5647ae02",
@@ -190,7 +481,31 @@
       "Cafe"
     ],
     "external_place_id": "osm:N9532858994",
-    "created_at": "2026-12-29T13:00:00Z"
+    "visited_at": null,
+    "bill_amount_paise": 510000,
+    "people_count": 6,
+    "best_dishes": [
+      "Chocolate Cake"
+    ],
+    "verdict": "Really Good cakes and overall a good café. Wayy too expensive for regular visits.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 300,
+      "drinks": 425,
+      "hospitality": 300,
+      "hygiene": null,
+      "location": 400,
+      "noise": 400,
+      "portion": 300,
+      "quality": 500,
+      "taste": 450,
+      "vfm": 200,
+      "waiting_time": 400
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
   },
   {
     "id": "034f14b5-4405-57c3-a23f-7626cd9ecbf6",
@@ -206,6 +521,33 @@
       "Drinks"
     ],
     "external_place_id": "osm:N9738067183",
-    "created_at": "2026-12-29T13:00:00Z"
+    "visited_at": "2026-08-24",
+    "bill_amount_paise": 635300,
+    "people_count": 5,
+    "best_dishes": [
+      "Cheese Balls"
+    ],
+    "verdict": "Great ambience, amazing food and portions, should to go for drinks and wine.",
+    "notes": "",
+    "ratings": {
+      "ambience": 450,
+      "comfort": 350,
+      "drinks": 350,
+      "hospitality": 400,
+      "hygiene": null,
+      "location": 400,
+      "noise": 400,
+      "portion": 450,
+      "quality": 450,
+      "taste": 475,
+      "vfm": 300,
+      "waiting_time": 400
+    },
+    "rating_comments": {
+      "drinks": "Insufficient sample size"
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T09:04:14.608Z",
+    "version": 2
   }
 ]

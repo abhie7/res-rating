@@ -8,10 +8,11 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 pub use uuid::Uuid;
 
-pub use rating::{calculated_rating, mean, per_person_paise, visit_rating};
+pub use rating::{mean, overall, per_person_paise};
 pub use validation::{is_date, normalize, validate};
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// A place and what the owner thinks of it. Another visit updates the same record.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Restaurant {
     pub id: Uuid,
@@ -26,22 +27,7 @@ pub struct Restaurant {
     /// File name in `data/images/`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
-    pub created_at: String,
-}
-
-/// Where a visit came from: saved on the site, or imported from an old message.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Source {
-    Owner,
-    Import(String),
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Visit {
-    pub id: Uuid,
-    pub restaurant_id: Uuid,
+    /// Day of the last visit.
     pub visited_at: Option<String>,
     pub bill_amount_paise: Option<u64>,
     pub people_count: Option<u32>,
@@ -52,9 +38,6 @@ pub struct Visit {
     pub ratings: BTreeMap<String, Option<i16>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub rating_comments: BTreeMap<String, String>,
-    /// Overall score chosen by hand. It counts instead of the calculated one.
-    pub legacy_overall_rating: Option<f64>,
-    pub source: Source,
     pub created_at: String,
     pub updated_at: String,
     pub version: u32,
@@ -77,7 +60,6 @@ pub struct Categories {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Dataset {
     pub restaurants: Vec<Restaurant>,
-    pub visits: Vec<Visit>,
     pub categories: Vec<Category>,
 }
 

@@ -5,16 +5,16 @@
 //   4. keep the finished pages in this browser, so the owner sees them straight away
 // `site serve` answers steps 1 and 3 itself, so a trial never touches GitHub.
 const { base } = document.querySelector('script[data-base]').dataset;
-const { restaurants: restaurantsUrl, visits: visitsUrl } =
+const { restaurants: restaurantsUrl } =
   document.querySelector('script[data-restaurants]').dataset;
 const context = JSON.parse(document.getElementById('context').textContent);
 const local = context.api.startsWith('/');
 const message = document.getElementById('message');
 
 const params = new URLSearchParams(location.search);
-const op = params.get('op') ?? 'add-visit';
 const id = params.get('id');
-const form = document.querySelector(`form[data-op="${CSS.escape(op)}"]`);
+const op = params.get('op') ?? (id ? 'edit' : 'add');
+const form = document.querySelector(`form[data-op="${['add', 'edit'].includes(op) ? 'save' : CSS.escape(op)}"]`);
 
 function say(text) {
   message.textContent = text;
@@ -24,7 +24,7 @@ function say(text) {
 
 // ---- Drafts (IndexedDB) ----
 const draftKey = id ? `${op}:${id}` : op;
-// Chosen before saving, so a repeated save can't add the same review twice.
+// Chosen before saving, so a repeated save can't add the same restaurant twice.
 let newId = crypto.randomUUID();
 
 function store(mode, action) {
@@ -64,35 +64,46 @@ const load = async (url) => {
   return response.json();
 };
 let restaurants = [];
-let visits = [];
 let loadFailed = false;
 try {
-  [restaurants, visits] = await Promise.all([load(restaurantsUrl), load(visitsUrl)]);
+  restaurants = await load(restaurantsUrl);
 } catch (error) {
   loadFailed = true;
   console.warn(error);
 }
-const restaurantName = (visit) => restaurants.find((r) => r.id === visit.restaurant_id)?.name;
-
-// Two branches can share a name, so those are written with their address.
-const optionFor = (r) =>
-  restaurants.filter((x) => x.name === r.name).length > 1 ? `${r.name}, ${r.address}` : r.name;
-const known = (text) =>
-  restaurants.find((r) => optionFor(r).toLowerCase() === text.trim().toLowerCase());
-
 const LABELS = {
-  'add-visit': (d) => `Visit to ${d.values.restaurant || 'a restaurant'}`,
-  'edit-visit': (d) => `Visit to ${d.title}, edited`,
-  'edit-restaurant': (d) => `${d.title}, edited`,
+  add: (d) => d.values.name || 'New restaurant',
+  edit: (d) => `${d.title}, edited`,
 };
+
+/** Drafts from when details and each visit had their own page now belong to one page. */
+// ponytail: delete this once no device has such drafts, say in March 2027.
+async function convertOldDrafts() {
+  const all = await store('readonly', (s) => s.getAll());
+  for (const old of all.filter((d) => !LABELS[d.op])) {
+    const { restaurant, overall, ...values } = old.values;
+    const place = restaurants.find((r) => r.id === old.id || r.name === (old.title || restaurant));
+    if (!place && loadFailed) return;
+    if (!place && old.op !== 'add-visit') values.name = old.title;
+    if (restaurant) values.name = restaurant;
+    const key = place ? `edit:${place.id}` : 'add';
+    const now = await store('readonly', (s) => s.get(key));
+    const draft = {
+      ...old, key, op: place ? 'edit' : 'add', id: place?.id ?? null, title: place?.name ?? '',
+      values: { ...(place && { version: String(place.version) }), ...values, ...now?.values },
+    };
+    // A new review of a known place never asked for its address.
+    if (place && old.op === 'add-visit')
+      for (const name of ['name', 'address', 'city', 'country', 'cuisine', 'coordinates', 'place_id']) delete draft.values[name];
+    await store('readwrite', (s) => s.put(draft));
+    await store('readwrite', (s) => s.delete(old.key));
+  }
+}
 
 async function showDrafts() {
   const box = document.getElementById('drafts');
   const all = await store('readonly', (s) => s.getAll());
-  // Forms that no longer exist leave drafts nobody can open.
   const drafts = all.filter((d) => LABELS[d.op]);
-  for (const draft of all.filter((d) => !LABELS[d.op]))
-    await store('readwrite', (s) => s.delete(draft.key));
   box.classList.toggle('hidden', !drafts.length);
   box.querySelector('ul').replaceChildren(
     ...drafts.map((draft) => {
@@ -100,7 +111,7 @@ async function showDrafts() {
       row.className = 'flex items-center justify-between gap-4 py-2';
       const link = document.createElement('a');
       link.className = 'min-w-0 py-2 break-words underline underline-offset-4';
-      link.href = `?${new URLSearchParams({ op: draft.op, ...(draft.id && { id: draft.id }) })}`;
+      link.href = `?${new URLSearchParams(draft.id ? { id: draft.id } : {})}`;
       link.textContent = LABELS[draft.op](draft);
       const discard = document.createElement('button');
       discard.type = 'button';
@@ -134,80 +145,61 @@ async function saveDraft() {
   }
 }
 
-/** Links from a restaurant's details to its ratings. */
-function showVisits({ id: restaurant }) {
-  const links = visits
-    .filter((v) => v.restaurant_id === restaurant)
-    .sort((a, b) => (b.visited_at ?? '').localeCompare(a.visited_at ?? ''))
-    .map((v) => {
-      const date = v.visited_at
-        ? new Date(v.visited_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-        : 'date not recorded';
-      return [`Edit ratings, ${date}`, { op: 'edit-visit', id: v.id }];
-    });
-  links.push([links.length ? 'Rate another visit' : 'Rate a visit', { op: 'add-visit', restaurant }]);
-  form.querySelector('[data-visits]').replaceChildren(
-    ...links.map(([text, query]) => {
-      const link = document.createElement('a');
-      link.className = 'inline-block py-2 underline underline-offset-4';
-      link.href = `?${new URLSearchParams(query)}`;
-      link.textContent = text;
-      const row = document.createElement('li');
-      row.append(link);
-      return row;
-    }),
-  );
-}
-
 /** Starting values of the form, or null if there is no such record. */
 function prepare() {
   if (op === 'rename-cuisine') {
     form.elements.from.append(...usedCuisines().map((name) => new Option(name)));
     return {};
   }
-  if (op === 'add-visit') {
-    const chosen = restaurants.find((r) => r.id === params.get('restaurant'));
-    return chosen ? { restaurant: optionFor(chosen) } : {};
-  }
-  const visit = visits.find((v) => v.id === id);
-  const restaurant = restaurants.find((r) => r.id === id);
-  if (op === 'edit-restaurant' && restaurant) {
-    title = restaurant.name;
-    form.querySelector('[data-remove-photo]').hidden = !restaurant.image;
-    showVisits(restaurant);
-    return {
-      name: title,
-      address: restaurant.address,
-      city: restaurant.city,
-      country: restaurant.country,
-      cuisine: restaurant.cuisine.join(', '),
-      coordinates: restaurant.latitude === null ? '' : `${restaurant.latitude}, ${restaurant.longitude}`,
-      place_id: restaurant.external_place_id ?? '',
-    };
-  }
-  if (op === 'edit-visit' && visit) {
-    title = restaurantName(visit);
-    form.querySelector('[data-heading]').textContent = title;
-    const values = {
-      version: String(visit.version),
-      visited_at: visit.visited_at ?? '',
-      bill: visit.bill_amount_paise === null ? '' : String(visit.bill_amount_paise / 100),
-      people: String(visit.people_count ?? ''),
-      overall: String(visit.legacy_overall_rating ?? ''),
-      best_dishes: visit.best_dishes.join('\n'),
-      verdict: visit.verdict,
-      notes: visit.notes,
-    };
-    for (const [name, hundredths] of Object.entries(visit.ratings))
-      values[`rating:${name}`] = hundredths === null ? '' : String(hundredths / 100);
-    return values;
-  }
-  if (op === 'delete-record' && (visit || restaurant)) {
-    title = visit ? `visit to ${restaurantName(visit)}` : restaurant.name;
+  if (op === 'add') return {};
+  const r = restaurants.find((x) => x.id === id);
+  if (!r) return null;
+  title = r.name;
+  if (op === 'delete') {
     form.querySelector('[data-heading]').textContent = `Delete ${title}?`;
     return {};
   }
-  return null;
+  form.querySelector('[data-remove-photo]').hidden = !r.image;
+  const remove = form.querySelector('[data-delete]');
+  remove.href = `?${new URLSearchParams({ op: 'delete', id })}`;
+  remove.hidden = false;
+  const values = {
+    version: String(r.version),
+    name: r.name,
+    address: r.address,
+    city: r.city,
+    country: r.country,
+    cuisine: r.cuisine.join(', '),
+    coordinates: r.latitude === null ? '' : `${r.latitude}, ${r.longitude}`,
+    place_id: r.external_place_id ?? '',
+    visited_at: r.visited_at ?? '',
+    bill: r.bill_amount_paise === null ? '' : String(r.bill_amount_paise / 100),
+    people: String(r.people_count ?? ''),
+    best_dishes: r.best_dishes.join('\n'),
+    verdict: r.verdict,
+    notes: r.notes,
+  };
+  for (const [name, hundredths] of Object.entries(r.ratings))
+    values[`rating:${name}`] = hundredths === null ? '' : String(hundredths / 100);
+  return values;
+}
+
+/** Shows the overall rating while typing. Must match `overall` in crates/domain/src/rating.rs. */
+function showOverall() {
+  const output = form.querySelector('[data-overall]');
+  if (!output) return;
+  let sum = 0;
+  let total = 0;
+  for (const input of form.querySelectorAll('[data-rating]')) {
+    if (input.value === '') continue; // NA
+    const weight = Number(input.dataset.weight);
+    sum += weight * Math.round(Number(input.value) * 100);
+    total += weight;
+  }
+  // The same steps as in Rust, so that halves round the same way.
+  const hundredths = (sum / (total * 100)) * 100;
+  const rounded = (Math.sign(hundredths) * Math.round(Math.abs(hundredths))) / 100;
+  output.value = total ? rounded.toFixed(2).replace(/0$/, '') : '–';
 }
 
 // ---- The key ----
@@ -250,7 +242,6 @@ async function fetchData(key) {
         viewerPermission
         ref(qualifiedName: "refs/heads/main") { target { oid } }
         restaurants: ${file('restaurants')}
-        visits: ${file('visits')}
         categories: ${file('categories')}
       }
     }`,
@@ -259,7 +250,7 @@ async function fetchData(key) {
   );
   if (!['ADMIN', 'MAINTAIN', 'WRITE'].includes(repository?.viewerPermission))
     throw new KeyError(`This key can't change ${context.repo}. Create it while signed in as ${owner}.`);
-  const texts = ['restaurants', 'visits', 'categories'].map((n) => {
+  const texts = ['restaurants', 'categories'].map((n) => {
     const blob = repository[n];
     if (!blob?.text || blob.isTruncated) throw new Error(`GitHub did not return all of ${n}.json.`);
     return [n, blob.text];
@@ -376,7 +367,6 @@ async function keepPreview(saved, photo) {
 
 async function save() {
   const values = { ...read(), id: id ?? newId };
-  if (op === 'add-visit') values.restaurant = known(values.restaurant)?.id ?? values.restaurant;
   if (form.elements.remove_photo?.checked) values.remove_photo = 'on';
   const file = form.elements.photo?.files[0];
   let photo;
@@ -445,6 +435,7 @@ async function submit() {
     await store('readwrite', (s) => s.delete(draftKey)).catch((error) => console.warn(error));
     if (shown || local) return location.assign(encodeURI(saved.url));
     say('Saved. It will be on the site in a minute or two.');
+    form.classList.remove('grid');
     form.classList.add('hidden');
   } catch (error) {
     console.warn(error);
@@ -497,10 +488,8 @@ function setUpLookup(input) {
     button.addEventListener('click', () => {
       clearTimeout(timer);
       request?.abort();
-      onPick();
       close();
-      showNewPlace();
-      saveDraft();
+      onPick();
     });
     const row = document.createElement('li');
     row.append(button);
@@ -511,19 +500,21 @@ function setUpLookup(input) {
     clearTimeout(timer);
     request?.abort();
     // The looked-up location belongs to the place picked before.
-    if (op === 'add-visit') fill({ coordinates: '', place_id: '' });
-    showNewPlace();
+    if (op === 'add') fill({ coordinates: '', place_id: '' });
     const text = input.value.trim();
     if (text.length < 3) return close();
 
     const mine =
-      op === 'add-visit'
+      op === 'add'
         ? restaurants
             .filter((r) => r.name.toLowerCase().includes(text.toLowerCase()))
             .map((r) =>
-              suggestion(r.name, `${r.address} (in the journal)`, () => {
-                input.value = optionFor(r);
-                status.textContent = 'Already in the journal. Just add your ratings.';
+              suggestion(r.name, `${r.address} (in the journal, open it)`, async () => {
+                clearTimeout(saveTimer);
+                // Keep the draft only if there is more in it than a name.
+                if (!Object.entries(read()).some(([key, value]) => value && key.startsWith('rating:')))
+                  await store('readwrite', (s) => s.delete(draftKey)).catch(console.warn);
+                location.assign(`?${new URLSearchParams({ id: r.id })}`);
               }),
             )
         : [];
@@ -541,7 +532,8 @@ function setUpLookup(input) {
         show(
           found.map((place) =>
             suggestion(place.name, [place.address, place.city].filter(Boolean).join(', '), () => {
-              fill({ ...place, restaurant: place.name });
+              fill(place);
+              saveDraft();
               status.textContent = 'Filled in. Check the details below.';
             }),
           ),
@@ -728,34 +720,26 @@ function setUpCuisines() {
   return drawChosen;
 }
 
-/** Address fields appear only for a restaurant the journal doesn't have yet. */
-function showNewPlace() {
-  const box = form.querySelector('[data-new-place]');
-  if (!box) return;
-  const name = form.elements.restaurant.value;
-  box.hidden = !name.trim() || Boolean(known(name));
-  box.disabled = box.hidden;
-}
-
 async function start() {
   if (!form) return location.replace(location.pathname);
   document.getElementById('title').textContent =
-    { 'edit-visit': 'Edit ratings', 'edit-restaurant': 'Edit restaurant', 'rename-cuisine': 'Rename a cuisine', 'delete-record': 'Delete' }[op] ??
-    'Add a review';
+    { edit: 'Edit restaurant', 'rename-cuisine': 'Rename a cuisine', delete: 'Delete' }[op] ?? 'Add a restaurant';
   const original = prepare();
   if (!original) {
     say(
       loadFailed
         ? 'The journal did not load. Check your connection and reload.'
-        : 'That record does not exist. It may have been deleted.',
+        : 'That restaurant does not exist. It may have been deleted.',
     );
     return showDrafts();
   }
   fill(original);
   form.classList.remove('hidden');
+  if (form.dataset.op === 'save') form.classList.add('grid');
   for (const input of form.querySelectorAll('[type="date"]'))
     input.max = new Date().toLocaleDateString('en-CA');
   form.addEventListener('input', () => {
+    showOverall();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveDraft, 400);
   });
@@ -767,25 +751,26 @@ async function start() {
   addEventListener('offline', showButton);
   setUpLock();
   showButton();
+  showOverall();
   const lookup = form.querySelector('[data-lookup]');
   if (lookup) setUpLookup(lookup);
 
   const drawCuisines = setUpCuisines();
+  await convertOldDrafts();
   const draft = await store('readonly', (s) => s.get(draftKey));
-  if (draft && op === 'edit-visit' && draft.values.version !== original.version) {
-    say('The visit changed after you started this draft, so the current version is shown.');
-  } else if (draft && !params.has('restaurant')) {
+  if (draft && op === 'edit' && draft.values.version !== original.version) {
+    say('The restaurant changed after you started this draft, so the current version is shown.');
+  } else if (draft) {
     fill(draft.values);
     newId = draft.newId ?? newId;
     say('Draft restored. It is not saved to the journal yet. Photos are not kept in drafts.');
   }
   drawCuisines();
-  showNewPlace();
+  showOverall();
   await showDrafts();
 }
 
 start().catch((error) => {
   console.error(error);
-  showNewPlace();
   say('Drafts are unavailable in this browser. You can still save.');
 });

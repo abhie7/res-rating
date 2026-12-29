@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeMap, path::Path};
 
-use domain::{Dataset, Restaurant, Source, Visit, normalize, stable_id, visit_rating};
+use domain::{Dataset, Restaurant, overall, stable_id};
 use serde::Deserialize;
 
 use journal::{Result, check};
@@ -31,9 +31,6 @@ struct Entry {
     latitude: Option<f64>,
     longitude: Option<f64>,
     external_place_id: Option<String>,
-    /// Confirms this is a separate branch of a restaurant with the same name and city.
-    #[serde(default)]
-    new_branch: bool,
     visited_at: Option<String>,
     bill_amount_paise: Option<u64>,
     people_count: Option<u32>,
@@ -46,57 +43,27 @@ struct Entry {
     ratings: BTreeMap<String, Option<i16>>,
     #[serde(default)]
     rating_comments: BTreeMap<String, String>,
-    legacy_overall_rating: Option<f64>,
 }
 
 fn import(data: &mut Dataset, seed: Seed) -> Result<Vec<String>> {
     let mut log = Vec::new();
     for e in seed.entries {
-        let visit_id = stable_id("visit", &format!("import/{}", e.reference));
-        if data.visits.iter().any(|v| v.id == visit_id) {
+        let id = stable_id("restaurant", &format!("import/{}", e.reference));
+        if data.restaurants.iter().any(|r| r.id == id) {
             log.push(format!("skip   {} (already imported)", e.name));
             continue;
         }
-        let same_name = |r: &&Restaurant| {
-            normalize(&r.name) == normalize(&e.name) && normalize(&r.city) == normalize(&e.city)
-        };
-        let same_address = data
-            .restaurants
-            .iter()
-            .filter(same_name)
-            .find(|r| normalize(&r.address) == normalize(&e.address));
-        let restaurant_id = if let Some(r) = same_address {
-            log.push(format!("visit  {} (existing restaurant)", e.name));
-            r.id
-        } else {
-            if let Some(r) = data.restaurants.iter().find(same_name)
-                && !e.new_branch
-            {
-                return Err(format!(
-                    "{}: {} in {} already exists at \"{}\", but this entry says \"{}\". Use the same address, or set \"new_branch\": true.",
-                    e.reference, r.name, r.city, r.address, e.address
-                ));
-            }
-            let id = stable_id("restaurant", &format!("import/{}", e.reference));
-            log.push(format!("new    {}, {}, {}", e.name, e.address, e.city));
-            data.restaurants.push(Restaurant {
-                id,
-                name: e.name,
-                address: e.address,
-                city: e.city,
-                country: e.country,
-                latitude: e.latitude,
-                longitude: e.longitude,
-                cuisine: e.cuisine,
-                external_place_id: e.external_place_id,
-                image: None,
-                created_at: seed.imported_at.clone(),
-            });
-            id
-        };
-        let visit = Visit {
-            id: visit_id,
-            restaurant_id,
+        let r = Restaurant {
+            id,
+            name: e.name,
+            address: e.address,
+            city: e.city,
+            country: e.country,
+            latitude: e.latitude,
+            longitude: e.longitude,
+            cuisine: e.cuisine,
+            external_place_id: e.external_place_id,
+            image: None,
             visited_at: e.visited_at,
             bill_amount_paise: e.bill_amount_paise,
             people_count: e.people_count,
@@ -105,31 +72,18 @@ fn import(data: &mut Dataset, seed: Seed) -> Result<Vec<String>> {
             notes: e.notes,
             ratings: e.ratings,
             rating_comments: e.rating_comments,
-            legacy_overall_rating: e.legacy_overall_rating,
-            source: Source::Import(e.reference),
             created_at: seed.imported_at.clone(),
             updated_at: seed.imported_at.clone(),
             version: 1,
         };
-        let missing: Vec<&str> = [
-            ("date", visit.visited_at.is_none()),
-            ("bill", visit.bill_amount_paise.is_none()),
-            ("people", visit.people_count.is_none()),
-            ("overall rating", visit.legacy_overall_rating.is_none()),
-        ]
-        .into_iter()
-        .filter_map(|(name, absent)| absent.then_some(name))
-        .collect();
         log.push(format!(
-            "       rating {}, missing: {}",
-            visit_rating(&visit, &data.categories).map_or("none".into(), |r| format!("{r:.2}")),
-            if missing.is_empty() {
-                "nothing".into()
-            } else {
-                missing.join(", ")
-            }
+            "new    {}, {}, {}: {}",
+            r.name,
+            r.address,
+            r.city,
+            overall(&r, &data.categories).map_or("not rated".into(), |v| format!("{v:.2}"))
         ));
-        data.visits.push(visit);
+        data.restaurants.push(r);
     }
     check(data)?;
     Ok(log)
@@ -154,20 +108,19 @@ mod tests {
     use super::*;
     use domain::Category;
 
-    fn seed(reference: &str, address: &str, extra: &str) -> Seed {
+    fn seed(reference: &str, address: &str) -> Seed {
         serde_json::from_str(&format!(
             r#"{{"imported_at":"2026-12-29T10:00:00Z","entries":[{{"ref":"{reference}",
             "name":"Kopitiam Lah","address":"{address}","city":"Bengaluru","country":"India",
-            "ratings":{{"taste":450}},"legacy_overall_rating":4.0{extra}}}]}}"#
+            "ratings":{{"taste":450}}}}]}}"#
         ))
         .unwrap()
     }
 
     #[test]
-    fn imports_once_and_groups_visits() {
+    fn imports_once() {
         let mut d = Dataset {
             restaurants: vec![],
-            visits: vec![],
             categories: vec![Category {
                 id: "taste".into(),
                 name: "Taste".into(),
@@ -175,16 +128,13 @@ mod tests {
                 enabled: true,
             }],
         };
-        import(&mut d, seed("m1", "Indiranagar", "")).unwrap();
+        import(&mut d, seed("m1", "Indiranagar")).unwrap();
         let before = d.clone();
-        import(&mut d, seed("m1", "Indiranagar", "")).unwrap();
+        import(&mut d, seed("m1", "Indiranagar")).unwrap();
         assert_eq!(d, before);
-
-        import(&mut d, seed("m2", "indiranagar.", "")).unwrap();
-        assert_eq!((d.restaurants.len(), d.visits.len()), (1, 2));
-
-        assert!(import(&mut d.clone(), seed("m3", "Koramangala", "")).is_err());
-        import(&mut d, seed("m3", "Koramangala", r#","new_branch":true"#)).unwrap();
-        assert_eq!((d.restaurants.len(), d.visits.len()), (2, 3));
+        // The same place from another message is a mistake. Another branch is not.
+        assert!(import(&mut d.clone(), seed("m2", "indiranagar.")).is_err());
+        import(&mut d, seed("m3", "Koramangala")).unwrap();
+        assert_eq!(d.restaurants.len(), 2);
     }
 }

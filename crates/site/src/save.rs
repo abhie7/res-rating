@@ -14,7 +14,6 @@ struct Request {
     values: HashMap<String, String>,
     /// Current text of the files in `data/`.
     restaurants: String,
-    visits: String,
     categories: String,
     context: Ctx,
 }
@@ -37,7 +36,6 @@ fn run(request: &str) -> Result<Saved> {
     let r: Request = serde_json::from_str(request).map_err(text)?;
     let before = Dataset {
         restaurants: serde_json::from_str(&r.restaurants).map_err(text)?,
-        visits: serde_json::from_str(&r.visits).map_err(text)?,
         categories: serde_json::from_str::<Categories>(&r.categories)
             .map_err(text)?
             .categories,
@@ -48,9 +46,6 @@ fn run(request: &str) -> Result<Saved> {
     let mut files = BTreeMap::new();
     if data.restaurants != before.restaurants {
         files.insert("data/restaurants.json", to_json(&data.restaurants)?);
-    }
-    if data.visits != before.visits {
-        files.insert("data/visits.json", to_json(&data.visits)?);
     }
     let images = |d: &Dataset| -> Vec<String> {
         d.restaurants
@@ -100,18 +95,17 @@ mod tests {
         restaurants[0]["image"] = "old.jpg".into();
         let r = &restaurants[0];
         let request = json!({
-            "op": "edit-restaurant",
+            "op": "edit",
             "now": "2026-12-29T10:00:00Z",
-            "values": {"id": r["id"], "name": "Renamed Place", "address": r["address"],
+            "values": {"id": r["id"], "version": r["version"].to_string(), "name": "Renamed Place", "address": r["address"],
                        "city": "X", "country": "Y", "photo": "new.jpg"},
             "restaurants": restaurants.to_string(),
-            "visits": read("visits.json"),
             "categories": read("categories.json"),
             "context": Ctx::default(),
         });
         let out: Value = serde_json::from_str(&save(&request.to_string())).unwrap();
         assert_eq!(out["error"], Value::Null);
-        assert_eq!(out["message"], "Edit restaurant: Renamed Place");
+        assert_eq!(out["message"], "Edit Renamed Place");
         assert_eq!(out["files"].as_object().unwrap().len(), 1);
         assert_eq!(out["deletions"], json!(["data/images/old.jpg"]));
         assert_eq!(out["url"], "/restaurants/renamed-place/");

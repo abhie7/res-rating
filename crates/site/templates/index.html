@@ -6,7 +6,7 @@
 {% let pill = "block cursor-pointer rounded-full px-4 py-2 font-medium whitespace-nowrap text-dim hover:text-white peer-checked:bg-white peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-lemon" %}
 <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
 <h1 class="text-5xl leading-none font-medium tracking-tight sm:text-7xl">Food Journal</h1>
-<p class="text-dim">{{ restaurants }}, {{ visits }}{% if has_average %}, {{ average }} on average{% endif %}</p>
+<p class="text-dim">{{ restaurants }}{% if has_average %}, {{ average }} on average{% endif %}</p>
 </header>
 <form id="filters" role="search" class="mt-8">
 <div class="flex gap-2">
@@ -17,7 +17,6 @@
 <option value="rating-desc">Highest rated</option>
 <option value="rating-asc">Lowest rated</option>
 <option value="last-desc">Recently visited</option>
-<option value="visits-desc">Most visited</option>
 <option value="price-asc">Lowest cost</option>
 <option value="price-desc">Highest cost</option>
 <option value="vfm-desc">Best value for money</option>
@@ -57,17 +56,17 @@
 <p id="count" role="status" class="sr-only">{{ places.len() }} shown</p>
 <ul id="list" class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 {% for p in places %}
-<li class="grid" data-id="{{ p.r.id }}" data-rating="{{ p.num(p.rating) }}" data-price="{{ p.num(p.per_person) }}" data-visits="{{ p.visits.len() }}" data-last="{{ p.last }}" data-hygiene="{{ p.num(p.hygiene) }}" data-vfm="{{ p.num(p.vfm) }}" data-dishes="{{ p.dishes.len() }}" data-city="{{ p.r.city }}" data-cuisine="{{ p.r.cuisine.join("|") }}">
+<li class="grid" data-id="{{ p.r.id }}" data-rating="{{ p.num(p.rating) }}" data-price="{{ p.num(p.per_person) }}" data-last="{{ p.r.visited_at.as_deref().unwrap_or_default() }}" data-hygiene="{{ p.num(p.hygiene) }}" data-vfm="{{ p.num(p.vfm) }}" data-dishes="{{ p.r.best_dishes.len() }}" data-city="{{ p.r.city }}" data-cuisine="{{ p.r.cuisine.join("|") }}">
 <a href="{{ p.url }}" class="group flex flex-col rounded-2xl bg-card p-2.5 pb-4 text-black transition-transform duration-200 ease-out hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-lemon motion-reduce:transition-none">
 {% include "panel.html" %}
 <div class="mt-3 flex items-start justify-between gap-3 px-1 text-[1.7rem] leading-[1.05] font-medium tracking-tight">
 <h2 class="min-w-0 break-words text-balance group-hover:underline decoration-2 underline-offset-4">{{ p.r.name }}</h2>
 {% if p.rating.is_some() %}<p class="shrink-0"><span class="sr-only">Rated </span>{{ p.score }}</p>{% endif %}
 </div>
-<p class="mt-1.5 px-1 text-sm text-faint">{{ p.location }}</p>
+<p class="mt-1.5 px-1 text-sm text-faint">{{ p.r.address }}</p>
 {% if !p.r.cuisine.is_empty() %}<ul aria-label="Cuisine" class="mt-2 flex flex-wrap gap-1 px-1 text-xs">{% for c in p.r.cuisine %}<li class="rounded-full border border-black/25 px-2 py-0.5">{{ c }}</li>{% endfor %}</ul>{% endif %}
 {% if p.rating.is_some() %}
-<dl class="mt-4 space-y-1 px-1">{% for l in p.summary %}{% include "score.html" %}{% endfor %}</dl>
+<dl class="mt-4 space-y-1 px-1 **:data-comment:hidden">{% for l in p.ratings %}{% include "score.html" %}{% endfor %}</dl>
 {% else %}<p class="mt-4 px-1 font-mono text-xs uppercase">Not rated yet</p>{% endif %}
 </a></li>
 {% endfor %}

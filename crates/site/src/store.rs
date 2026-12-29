@@ -19,7 +19,6 @@ pub fn load(root: &Path) -> Result<Dataset> {
     let dir = root.join("data");
     let data = Dataset {
         restaurants: read_json(&dir.join("restaurants.json"))?,
-        visits: read_json(&dir.join("visits.json"))?,
         categories: read_json::<Categories>(&dir.join("categories.json"))?.categories,
     };
     check(&data)?;
@@ -29,7 +28,5 @@ pub fn load(root: &Path) -> Result<Dataset> {
 /// Categories are only ever edited by hand, so they are not written here.
 pub fn save(root: &Path, data: &Dataset) -> Result<()> {
     check(data)?;
-    let dir = root.join("data");
-    write_json(&dir.join("restaurants.json"), &data.restaurants)?;
-    write_json(&dir.join("visits.json"), &data.visits)
+    write_json(&root.join("data/restaurants.json"), &data.restaurants)
 }

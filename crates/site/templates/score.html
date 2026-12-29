@@ -1,5 +1,5 @@
 <div class="grid grid-cols-2 items-center gap-x-4 font-mono text-xs">
 <dt class="flex items-baseline gap-2 uppercase after:flex-1 after:border-b after:border-current/25">{{ l.name }}</dt>
 <dd class="flex items-center gap-3"><span class="w-7 shrink-0 text-right">{{ l.score }}</span><svg class="h-2 min-w-0 flex-1 overflow-visible fill-current stroke-current" aria-hidden="true">{% if !l.x.is_empty() %}<line x1="0" x2="100%" y1="7.5" y2="7.5"/><rect transform="translate({{ l.shift }})" x="{{ l.x }}%" y="2" width="6" height="6" stroke="none"/>{% endif %}</svg></dd>
-{% if !l.comment.is_empty() %}<dd class="col-span-2 pb-1 font-sans text-sm opacity-75">{{ l.comment }}</dd>{% endif %}
+{% if !l.comment.is_empty() %}<dd data-comment class="col-span-2 pb-1 font-sans text-sm opacity-75">{{ l.comment }}</dd>{% endif %}
 </div>

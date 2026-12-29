@@ -150,12 +150,8 @@ fn graphql(root: &Path, body: &[u8]) -> Result<Value> {
     let text = |name: &str| {
         fs::read_to_string(root.join("data").join(name)).map_err(|e| format!("{name}: {e}"))
     };
-    let (restaurants, visits, categories) = (
-        text("restaurants.json")?,
-        text("visits.json")?,
-        text("categories.json")?,
-    );
-    let head = hash([&*restaurants, &visits, &categories].concat().as_bytes());
+    let (restaurants, categories) = (text("restaurants.json")?, text("categories.json")?);
+    let head = hash([&*restaurants, &categories].concat().as_bytes());
     let input = &request["variables"]["input"];
     if input.is_null() {
         let blob = |text: String| json!({ "text": text, "isTruncated": false });
@@ -163,7 +159,6 @@ fn graphql(root: &Path, body: &[u8]) -> Result<Value> {
             "viewerPermission": "ADMIN",
             "ref": { "target": { "oid": head } },
             "restaurants": blob(restaurants),
-            "visits": blob(visits),
             "categories": blob(categories),
         }}}));
     }
@@ -182,9 +177,6 @@ fn graphql(root: &Path, body: &[u8]) -> Result<Value> {
         match file["path"].as_str().unwrap_or("") {
             "data/restaurants.json" => {
                 data.restaurants = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-            }
-            "data/visits.json" => {
-                data.visits = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
             }
             path => photos.push((path.to_string(), bytes)),
         }

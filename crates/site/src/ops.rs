@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use domain::{Dataset, Restaurant, Source, Uuid, Visit, is_date, normalize, stable_id};
+use domain::{Dataset, Restaurant, Uuid, is_date, normalize};
 
 use crate::{Result, cuisines::GROUPS};
 
@@ -146,168 +146,78 @@ fn coordinates(s: &str) -> Result<(Option<f64>, Option<f64>)> {
     }
 }
 
-fn restaurant_name(data: &Dataset, id: Uuid) -> String {
-    data.restaurants
-        .iter()
-        .find(|r| r.id == id)
-        .map_or(String::new(), |r| r.name.clone())
-}
-
-/// Fills in everything about a restaurant except its photo, which is handled by the caller.
-fn describe(r: &mut Restaurant, f: &Form, name_field: &str, cuisine: Vec<String>) -> Result<()> {
-    r.name = f.required(name_field, "Name")?.into();
+/// Fills in everything the form has. The photo stays unless there is a new one.
+fn describe(r: &mut Restaurant, f: &Form, data: &Dataset) -> Result<()> {
+    r.name = f.required("name", "Name")?.into();
     r.address = f.required("address", "Address")?.into();
     r.city = f.required("city", "City")?.into();
     r.country = f.required("country", "Country")?.into();
-    r.cuisine = cuisine;
+    r.cuisine = cuisines(data, list(f.get("cuisine"), &[',', '\n']));
     (r.latitude, r.longitude) = coordinates(f.get("coordinates"))?;
     r.external_place_id = f.optional("place_id", |s| Ok(s.to_string()))?;
-    Ok(())
-}
-
-fn add_visit(data: &mut Dataset, f: &Form, now: &str) -> Result<Done> {
-    let id = uuid(f.required("id", "ID")?)?;
-    if data.visits.iter().any(|v| v.id == id) {
-        return Err("This review is already saved.".into());
-    }
-    let scores = ratings(f, data)?;
-    if scores.iter().all(|(_, s)| s.is_none()) {
-        return Err("Rate at least one category.".into());
-    }
-
-    let wanted = f.required("restaurant", "Restaurant")?;
-    let photo = f.optional("photo", |s| Ok(s.to_string()))?;
-    let cuisine = cuisines(data, list(f.get("cuisine"), &[',', '\n']));
-    let same = |r: &Restaurant| match wanted.parse::<Uuid>() {
-        Ok(id) => r.id == id,
-        Err(_) => {
-            normalize(&r.name) == normalize(wanted)
-                && normalize(&r.address) == normalize(f.get("address"))
-        }
-    };
-    let restaurant_id = if let Some(r) = data.restaurants.iter_mut().find(|r| same(r)) {
-        if photo.is_some() {
-            r.image = photo;
-        }
-        r.id
-    } else if wanted.parse::<Uuid>().is_ok() {
-        return Err("That restaurant no longer exists.".into());
-    } else {
-        let mut r = Restaurant {
-            id: stable_id("restaurant", &id.to_string()),
-            name: String::new(),
-            address: String::new(),
-            city: String::new(),
-            country: String::new(),
-            latitude: None,
-            longitude: None,
-            cuisine: vec![],
-            external_place_id: None,
-            image: photo,
-            created_at: now.into(),
-        };
-        describe(&mut r, f, "restaurant", cuisine)?;
-        data.restaurants.push(r);
-        stable_id("restaurant", &id.to_string())
-    };
-
-    let mut visit = Visit {
-        id,
-        restaurant_id,
-        visited_at: None,
-        bill_amount_paise: None,
-        people_count: None,
-        best_dishes: vec![],
-        verdict: String::new(),
-        notes: String::new(),
-        ratings: scores.into_iter().collect(),
-        rating_comments: Default::default(),
-        legacy_overall_rating: None,
-        source: Source::Owner,
-        created_at: now.into(),
-        updated_at: now.into(),
-        version: 1,
-    };
-    describe_visit(&mut visit, f)?;
-    data.visits.push(visit);
-    Ok(Done {
-        message: format!("Add visit: {}", restaurant_name(data, restaurant_id)),
-        restaurant: Some(restaurant_id),
-    })
-}
-
-fn describe_visit(v: &mut Visit, f: &Form) -> Result<()> {
-    v.visited_at = f.optional("visited_at", date)?;
-    v.bill_amount_paise = f.optional("bill", paise)?;
-    v.people_count = f.optional("people", people)?;
-    v.legacy_overall_rating = f
-        .optional("overall", score)
-        .map_err(|e| format!("Overall: {e}"))?
-        .flatten()
-        .map(|h| f64::from(h) / 100.0);
-    v.best_dishes = list(f.get("best_dishes"), &['\n']);
-    v.verdict = f.get("verdict").into();
-    v.notes = f.get("notes").into();
-    Ok(())
-}
-
-fn edit_visit(data: &mut Dataset, f: &Form, now: &str) -> Result<Done> {
-    let id = uuid(f.required("id", "ID")?)?;
-    let scores = ratings(f, data)?;
-    let v = data
-        .visits
-        .iter_mut()
-        .find(|v| v.id == id)
-        .ok_or("That visit no longer exists.")?;
-    if f.get("version") != v.version.to_string() {
-        return Err("This visit was changed somewhere else since you opened it. Discard this draft and make your edit again.".into());
-    }
-    let before = v.clone();
-    describe_visit(v, f)?;
-    for (category, value) in scores {
-        // A category the old review never mentioned stays unmentioned.
-        if value.is_some() || v.ratings.contains_key(&category) {
-            v.ratings.insert(category, value);
-        }
-    }
-    if *v == before {
-        return Err("Nothing has changed yet.".into());
-    }
-    v.version += 1;
-    v.updated_at = now.into();
-    let restaurant = v.restaurant_id;
-    Ok(Done {
-        message: format!("Edit visit: {}", restaurant_name(data, restaurant)),
-        restaurant: Some(restaurant),
-    })
-}
-
-fn edit_restaurant(data: &mut Dataset, f: &Form) -> Result<Done> {
-    let id = uuid(f.required("id", "ID")?)?;
-    let cuisine = cuisines(data, list(f.get("cuisine"), &[',', '\n']));
-    let r = data
-        .restaurants
-        .iter_mut()
-        .find(|r| r.id == id)
-        .ok_or("That restaurant no longer exists.")?;
-    let before = r.clone();
-    describe(r, f, "name", cuisine)?;
     if let Some(photo) = f.optional("photo", |s| Ok(s.to_string()))? {
         r.image = Some(photo);
     } else if !f.get("remove_photo").is_empty() {
         r.image = None;
     }
-    if *r == before {
+    r.visited_at = f.optional("visited_at", date)?;
+    r.bill_amount_paise = f.optional("bill", paise)?;
+    r.people_count = f.optional("people", people)?;
+    r.best_dishes = list(f.get("best_dishes"), &['\n']);
+    r.verdict = f.get("verdict").into();
+    r.notes = f.get("notes").into();
+    r.ratings.extend(ratings(f, data)?);
+    Ok(())
+}
+
+fn add(data: &mut Dataset, f: &Form, now: &str) -> Result<Done> {
+    let id = uuid(f.required("id", "ID")?)?;
+    if data.restaurants.iter().any(|r| r.id == id) {
+        return Err("This restaurant is already saved.".into());
+    }
+    let mut r = Restaurant {
+        id,
+        created_at: now.into(),
+        updated_at: now.into(),
+        version: 1,
+        ..Restaurant::default()
+    };
+    describe(&mut r, f, data)?;
+    let message = format!("Add {}", r.name);
+    data.restaurants.push(r);
+    Ok(Done {
+        message,
+        restaurant: Some(id),
+    })
+}
+
+fn edit(data: &mut Dataset, f: &Form, now: &str) -> Result<Done> {
+    let id = uuid(f.required("id", "ID")?)?;
+    let at = data
+        .restaurants
+        .iter()
+        .position(|r| r.id == id)
+        .ok_or("That restaurant no longer exists.")?;
+    let mut r = data.restaurants[at].clone();
+    if f.get("version") != r.version.to_string() {
+        return Err("This restaurant was changed somewhere else since you opened it. Discard this draft and make your edit again.".into());
+    }
+    describe(&mut r, f, data)?;
+    if r == data.restaurants[at] {
         return Err("Nothing has changed yet.".into());
     }
+    r.version += 1;
+    r.updated_at = now.into();
+    let message = format!("Edit {}", r.name);
+    data.restaurants[at] = r;
     Ok(Done {
-        message: format!("Edit restaurant: {}", r.name),
+        message,
         restaurant: Some(id),
     })
 }
 
 /// Renames a cuisine everywhere. Taking the name of another one merges the two.
-fn rename_cuisine(data: &mut Dataset, f: &Form) -> Result<Done> {
+fn rename_cuisine(data: &mut Dataset, f: &Form, now: &str) -> Result<Done> {
     let from = f.required("from", "Cuisine")?;
     let to = f.required("to", "New name")?;
     if to.contains([',', '\n']) {
@@ -329,6 +239,8 @@ fn rename_cuisine(data: &mut Dataset, f: &Form) -> Result<Done> {
             continue;
         };
         found = true;
+        r.version += 1;
+        r.updated_at = now.into();
         if r.cuisine.contains(&to) {
             r.cuisine.remove(at);
         } else {
@@ -346,24 +258,14 @@ fn rename_cuisine(data: &mut Dataset, f: &Form) -> Result<Done> {
 
 fn delete(data: &mut Dataset, f: &Form) -> Result<Done> {
     let id = uuid(f.required("id", "ID")?)?;
-    if let Some(at) = data.visits.iter().position(|v| v.id == id) {
-        let restaurant = data.visits.remove(at).restaurant_id;
-        return Ok(Done {
-            message: format!("Delete visit: {}", restaurant_name(data, restaurant)),
-            restaurant: Some(restaurant),
-        });
-    }
     let at = data
         .restaurants
         .iter()
         .position(|r| r.id == id)
-        .ok_or("That record no longer exists.")?;
-    if data.visits.iter().any(|v| v.restaurant_id == id) {
-        return Err("This restaurant still has visits. Delete those first.".into());
-    }
+        .ok_or("That restaurant no longer exists.")?;
     let name = data.restaurants.remove(at).name;
     Ok(Done {
-        message: format!("Delete restaurant: {name}"),
+        message: format!("Delete {name}"),
         restaurant: None,
     })
 }
@@ -371,11 +273,10 @@ fn delete(data: &mut Dataset, f: &Form) -> Result<Done> {
 /// Applies one change. On error the dataset may be half changed, so discard it.
 pub fn apply(data: &mut Dataset, op: &str, form: &Form, now: &str) -> Result<Done> {
     let done = match op {
-        "add-visit" => add_visit(data, form, now),
-        "edit-visit" => edit_visit(data, form, now),
-        "edit-restaurant" => edit_restaurant(data, form),
-        "rename-cuisine" => rename_cuisine(data, form),
-        "delete-record" => delete(data, form),
+        "add" => add(data, form, now),
+        "edit" => edit(data, form, now),
+        "rename-cuisine" => rename_cuisine(data, form, now),
+        "delete" => delete(data, form),
         _ => Err(format!("Unknown change \"{op}\".")),
     }?;
     crate::check(data)?;
@@ -387,13 +288,12 @@ mod tests {
     use super::*;
     use domain::Category;
 
-    const VISIT: &str = "5de5817a-8dc1-5138-808d-0ff53987dd16";
+    const ID: &str = "5de5817a-8dc1-5138-808d-0ff53987dd16";
     const OTHER: &str = "80eedd91-438b-5c95-83ea-35ec6413d2a2";
 
     fn empty() -> Dataset {
         Dataset {
             restaurants: vec![],
-            visits: vec![],
             categories: ["taste", "hygiene"]
                 .map(|id| Category {
                     id: id.into(),
@@ -425,8 +325,8 @@ mod tests {
     }
 
     const NEW: [(&str, &str); 11] = [
-        ("id", VISIT),
-        ("restaurant", "Kopitiam Lah"),
+        ("id", ID),
+        ("name", "Kopitiam Lah"),
         ("address", "12th Main Road"),
         ("city", "Bengaluru"),
         ("country", "India"),
@@ -439,119 +339,70 @@ mod tests {
     ];
 
     #[test]
-    fn a_review_creates_its_restaurant_once() {
+    fn adding() {
         let mut d = empty();
-        let done = run(&mut d, "add-visit", &NEW, &[]).unwrap();
-        assert_eq!(done.message, "Add visit: Kopitiam Lah");
-        let v = &d.visits[0];
-        assert_eq!(v.bill_amount_paise, Some(316_650));
+        let done = run(&mut d, "add", &NEW, &[("rating:hygiene", "-2")]).unwrap();
+        assert_eq!(done.message, "Add Kopitiam Lah");
+        let r = &d.restaurants[0];
+        assert_eq!(r.bill_amount_paise, Some(316_650));
         assert_eq!(
-            (v.ratings["taste"], v.ratings["hygiene"]),
-            (Some(375), None)
+            (r.ratings["taste"], r.ratings["hygiene"]),
+            (Some(375), Some(-200))
         );
-        assert_eq!(v.verdict, "$(rm -rf /) <script>");
-        assert_eq!(d.restaurants[0].cuisine.len(), 2);
+        assert_eq!(r.verdict, "$(rm -rf /) <script>");
+        assert_eq!(r.cuisine.len(), 2);
 
-        let again = run(&mut d, "add-visit", &NEW, &[]).unwrap_err();
+        let again = run(&mut d, "add", &NEW, &[]).unwrap_err();
         assert!(again.contains("already saved"));
-
-        // By name and address, then by ID.
-        run(
-            &mut d,
-            "add-visit",
-            &NEW,
-            &[
-                ("id", OTHER),
-                ("restaurant", "kopitiam lah"),
-                ("rating:taste", "-2"),
-                ("rating:hygiene", "0"),
-            ],
-        )
-        .unwrap();
-        let v = &d.visits[1];
-        assert_eq!(
-            (v.ratings["taste"], v.ratings["hygiene"]),
-            (Some(-200), Some(0))
-        );
-        let id = d.restaurants[0].id.to_string();
-        let third = "32501344-997c-52ec-b686-f1090e4c8deb";
-        let photo = ("photo", "a1.jpg");
-        run(
-            &mut d,
-            "add-visit",
-            &NEW,
-            &[("id", third), ("restaurant", &id), photo],
-        )
-        .unwrap();
-        assert_eq!((d.restaurants.len(), d.visits.len()), (1, 3));
-        assert_eq!(d.restaurants[0].image.as_deref(), Some("a1.jpg"));
+        let same_place = [("id", OTHER), ("name", "kopitiam lah")];
+        let twice = run(&mut d, "add", &NEW, &same_place).unwrap_err();
+        assert!(twice.contains("already exists"));
     }
 
     #[test]
     fn editing_and_deleting() {
         let mut d = empty();
-        run(&mut d, "add-visit", &NEW, &[]).unwrap();
-        d.visits[0].ratings.remove("hygiene");
-        d.visits[0]
+        run(&mut d, "add", &NEW, &[]).unwrap();
+        d.restaurants[0]
             .rating_comments
             .insert("taste".into(), "Salty".into());
-        d.visits[0].legacy_overall_rating = Some(4.0);
 
-        let edit = [
-            ("id", VISIT),
-            ("version", "1"),
-            ("rating:taste", "4"),
-            ("overall", "4.5"),
-        ];
-        run(&mut d, "edit-visit", &edit, &[]).unwrap();
-        let v = &d.visits[0];
-        assert_eq!(
-            (v.version, v.ratings["taste"], v.people_count),
-            (2, Some(400), None)
-        );
-        assert!(!v.ratings.contains_key("hygiene"));
-        assert_eq!(v.rating_comments["taste"], "Salty");
-        assert_eq!(v.legacy_overall_rating, Some(4.5));
-        let stale = run(&mut d, "edit-visit", &edit, &[]).unwrap_err();
-        assert!(stale.contains("somewhere else"));
-        let same = run(&mut d, "edit-visit", &edit, &[("version", "2")]).unwrap_err();
+        let same = run(&mut d, "edit", &NEW, &[("version", "1")]).unwrap_err();
         assert!(same.contains("Nothing has changed"));
-        let average = [("version", "2"), ("overall", "")];
-        run(&mut d, "edit-visit", &edit, &average).unwrap();
-        assert_eq!(d.visits[0].legacy_overall_rating, None);
+        let change = [
+            ("version", "1"),
+            ("name", "Kopitiam"),
+            ("rating:taste", "0"),
+            ("people", ""),
+            ("photo", "b.jpg"),
+        ];
+        run(&mut d, "edit", &NEW, &change).unwrap();
+        let r = &d.restaurants[0];
+        assert_eq!((r.version, r.name.as_str()), (2, "Kopitiam"));
+        assert_eq!((r.ratings["taste"], r.people_count), (Some(0), None));
+        assert_eq!(r.rating_comments["taste"], "Salty");
+        assert_eq!(r.image.as_deref(), Some("b.jpg"));
+        let stale = run(&mut d, "edit", &NEW, &change).unwrap_err();
+        assert!(stale.contains("somewhere else"));
 
-        let place = d.restaurants[0].id.to_string();
-        let edit = [("id", place.as_str()), ("name", "Kopitiam")];
-        run(
-            &mut d,
-            "edit-restaurant",
-            &NEW,
-            &[edit[0], edit[1], ("photo", "b.jpg")],
-        )
-        .unwrap();
-        assert_eq!(d.restaurants[0].name, "Kopitiam");
-        run(
-            &mut d,
-            "edit-restaurant",
-            &NEW,
-            &[edit[0], edit[1], ("remove_photo", "on")],
-        )
-        .unwrap();
+        // The photo stays until it is replaced or removed.
+        run(&mut d, "edit", &NEW, &[("version", "2")]).unwrap();
+        assert!(d.restaurants[0].image.is_some());
+        let bare = [("version", "3"), ("remove_photo", "on")];
+        run(&mut d, "edit", &NEW, &bare).unwrap();
         assert_eq!(d.restaurants[0].image, None);
 
-        let busy = run(&mut d, "delete-record", &[edit[0]], &[]).unwrap_err();
-        assert!(busy.contains("still has visits"));
-        run(&mut d, "delete-record", &[("id", VISIT)], &[]).unwrap();
-        run(&mut d, "delete-record", &[edit[0]], &[]).unwrap();
-        assert!(run(&mut d, "delete-record", &[edit[0]], &[]).is_err());
+        run(&mut d, "delete", &[("id", ID)], &[]).unwrap();
         assert!(d.restaurants.is_empty());
+        assert!(run(&mut d, "delete", &[("id", ID)], &[]).is_err());
+        assert!(run(&mut d, "edit", &NEW, &[("version", "4")]).is_err());
     }
 
     #[test]
     fn cuisines_are_tidied_renamed_and_merged() {
         let mut d = empty();
         let named = [("cuisine", "cafe, tex mex, Cafe, My Own")];
-        run(&mut d, "add-visit", &NEW, &named).unwrap();
+        run(&mut d, "add", &NEW, &named).unwrap();
         assert_eq!(d.restaurants[0].cuisine, ["Cafe", "Tex-Mex", "My Own"]);
 
         let mut rename = |from, to| {
@@ -572,8 +423,7 @@ mod tests {
     fn mistakes_are_explained() {
         let mut d = empty();
         for (field, value, expected) in [
-            ("restaurant", "", "Restaurant is required"),
-            ("restaurant", OTHER, "no longer exists"),
+            ("name", "", "Name is required"),
             ("address", " ", "Address is required"),
             ("coordinates", "north", "should look like"),
             ("photo", "../../evil.jpg", "invalid image"),
@@ -587,9 +437,8 @@ mod tests {
             ("rating:taste", "5.1", "is not a rating"),
             ("rating:taste", "₹4", "is not a rating"),
             ("rating:taste", "4.555", "is not a rating"),
-            ("rating:taste", "", "at least one"),
         ] {
-            let error = run(&mut d, "add-visit", &NEW, &[(field, value)]).unwrap_err();
+            let error = run(&mut d, "add", &NEW, &[(field, value)]).unwrap_err();
             assert!(error.contains(expected), "{field}={value}: {error}");
         }
         assert_eq!(d, empty());

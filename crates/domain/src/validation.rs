@@ -91,29 +91,15 @@ pub fn validate(data: &Dataset) -> Vec<String> {
         }) {
             errors.push(format!("{} has an invalid image name", r.name));
         }
-    }
 
-    let restaurants: HashSet<_> = data.restaurants.iter().map(|r| r.id).collect();
-    for v in &data.visits {
-        let mut fail = |msg: String| errors.push(format!("Visit {}: {msg}", v.id));
-        if !ids.insert(v.id) {
-            fail("this ID is used twice".into());
-        }
-        if !restaurants.contains(&v.restaurant_id) {
-            fail(format!("restaurant {} does not exist", v.restaurant_id));
-        }
-        if let Some(d) = v.visited_at.as_deref().filter(|d| !is_date(d)) {
+        let mut fail = |msg: String| errors.push(format!("{}: {msg}", r.name));
+        if let Some(d) = r.visited_at.as_deref().filter(|d| !is_date(d)) {
             fail(format!("\"{d}\" is not a date (use YYYY-MM-DD)"));
         }
-        if v.people_count == Some(0) {
+        if r.people_count == Some(0) {
             fail("number of people must be at least 1".into());
         }
-        if v.legacy_overall_rating
-            .is_some_and(|r| !(-5.0..=5.0).contains(&r))
-        {
-            fail("overall rating must be from -5 to 5".into());
-        }
-        for (id, score) in &v.ratings {
+        for (id, score) in &r.ratings {
             if !category_ids.contains(id.as_str()) {
                 fail(format!("unknown rating category \"{id}\""));
             }
@@ -121,7 +107,7 @@ pub fn validate(data: &Dataset) -> Vec<String> {
                 fail(format!("{id} must be from -5 to 5"));
             }
         }
-        for id in v.rating_comments.keys() {
+        for id in r.rating_comments.keys() {
             if !category_ids.contains(id.as_str()) {
                 fail(format!("comment on unknown category \"{id}\""));
             }
@@ -146,46 +132,24 @@ pub(crate) mod tests {
             .collect()
     }
 
-    pub fn visit(scores: &[Option<i16>]) -> Visit {
-        Visit {
-            id: stable_id("visit", "test"),
-            restaurant_id: stable_id("restaurant", "test"),
-            visited_at: None,
-            bill_amount_paise: None,
-            people_count: None,
-            best_dishes: vec![],
-            verdict: String::new(),
-            notes: String::new(),
+    pub fn restaurant(scores: &[Option<i16>]) -> Restaurant {
+        Restaurant {
+            id: stable_id("restaurant", "test"),
+            name: "Test".into(),
+            address: "1 Road".into(),
+            city: "Bengaluru".into(),
             ratings: scores
                 .iter()
                 .enumerate()
                 .map(|(i, s)| (format!("c{i:02}"), *s))
                 .collect(),
-            rating_comments: Default::default(),
-            legacy_overall_rating: None,
-            source: Source::Import("test".into()),
-            created_at: String::new(),
-            updated_at: String::new(),
-            version: 1,
+            ..Restaurant::default()
         }
     }
 
     fn dataset() -> Dataset {
         Dataset {
-            restaurants: vec![Restaurant {
-                id: stable_id("restaurant", "test"),
-                name: "Test".into(),
-                address: "1 Road".into(),
-                city: "Bengaluru".into(),
-                country: "India".into(),
-                latitude: None,
-                longitude: None,
-                cuisine: vec![],
-                external_place_id: None,
-                image: None,
-                created_at: String::new(),
-            }],
-            visits: vec![visit(&[Some(450), None])],
+            restaurants: vec![restaurant(&[Some(450), None])],
             categories: categories(2),
         }
     }
@@ -198,18 +162,22 @@ pub(crate) mod tests {
     #[test]
     fn rejects_each_kind_of_bad_data() {
         type Break = fn(&mut Dataset);
-        let breakers: [(&str, Break); 12] = [
+        let breakers: [(&str, Break); 10] = [
             ("score under -5", |d| {
-                d.visits[0].ratings.insert("c00".into(), Some(-501));
+                d.restaurants[0].ratings.insert("c00".into(), Some(-501));
             }),
             ("score over 5", |d| {
-                d.visits[0].ratings.insert("c00".into(), Some(501));
+                d.restaurants[0].ratings.insert("c00".into(), Some(501));
             }),
             ("unknown category", |d| {
-                d.visits[0].ratings.insert("nope".into(), None);
+                d.restaurants[0].ratings.insert("nope".into(), None);
             }),
-            ("missing restaurant", |d| d.restaurants.clear()),
-            ("duplicate visit", |d| d.visits.push(d.visits[0].clone())),
+            ("duplicate ID", |d| {
+                d.restaurants.push(Restaurant {
+                    name: "Other".into(),
+                    ..d.restaurants[0].clone()
+                });
+            }),
             ("duplicate restaurant", |d| {
                 let mut r = d.restaurants[0].clone();
                 r.id = stable_id("restaurant", "other");
@@ -217,12 +185,9 @@ pub(crate) mod tests {
                 d.restaurants.push(r);
             }),
             ("bad date", |d| {
-                d.visits[0].visited_at = Some("2026-02-29".into())
+                d.restaurants[0].visited_at = Some("2026-02-29".into())
             }),
-            ("no people", |d| d.visits[0].people_count = Some(0)),
-            ("NaN rating", |d| {
-                d.visits[0].legacy_overall_rating = Some(f64::NAN)
-            }),
+            ("no people", |d| d.restaurants[0].people_count = Some(0)),
             ("half a coordinate", |d| {
                 d.restaurants[0].latitude = Some(12.9)
             }),

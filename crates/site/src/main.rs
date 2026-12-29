@@ -18,11 +18,7 @@ fn run(args: &[&str]) -> Result<()> {
     match args {
         ["check"] => {
             let data = store::load(root)?;
-            println!(
-                "OK: {} restaurants, {} visits",
-                data.restaurants.len(),
-                data.visits.len()
-            );
+            println!("OK: {} restaurants", data.restaurants.len());
             Ok(())
         }
         ["build"] => build::build(root, &store::load(root)?, false),
