@@ -6,24 +6,24 @@ Rust turns the JSON in `data/` into a static website on GitHub Pages. There is n
 
 ## Adding and editing
 
-Open [Add a review](https://abhie7.github.io/res-rating/edit/), fill in the restaurant and ratings together, and press Create on GitHub while signed in as the repository owner. Issues from other accounts are ignored. To add a photo, drop it into the Photo box on the GitHub page. It is shrunk, and its metadata, including location, is removed. The [workflow](.github/workflows/site.yml) checks that the repository owner submitted it, updates `data/`, publishes the site and closes the issue. If something is wrong, it comments with the reason, and editing the issue tries again.
+Open [Add a review](https://abhie7.github.io/res-rating/edit/) and press Save. The first time on each device, the page explains how to create a GitHub key that can only change this repository.
 
-A publish that failed can be repeated with **Run workflow** on the Actions tab. Nothing is applied twice.
+Saving commits to `main` from the browser, and the [workflow](.github/workflows/site.yml) publishes the result a minute or two later. Until then, the browser that saved shows the finished pages itself. The checks and pages come from the same Rust code as the build, compiled to WebAssembly.
 
-To undo a change, revert its commit.
+To undo a change, revert its commit. To repeat a failed publish, use **Run workflow** on the Actions tab. To stop a lost device from editing, delete its key in GitHub's settings.
 
 ## Working on it
 
 ```sh
 scripts/tailwind.sh        # once, downloads the pinned Tailwind binary
 cargo test
-SITE_URL=http://localhost:8000/res-rating cargo run -p site -- build
+cargo run -p site -- serve # http://localhost:4321
 ```
 
-Serve `dist/` under `/res-rating/` to look at it, for example by linking it into an empty folder and running `python3 -m http.server` there.
+The local copy works like the real one, but saves change the files in `data/` on your computer. Commit and push them to publish. Run `git pull` first, because saves on the live site add commits.
 
 - `crates/domain`: data models, rating rules and validation
-- `crates/site`: page templates, submission processing and imports
+- `crates/site`: page templates, saving, the build, the local server and imports
 - `static`: Tailwind theme, browser scripts, icons and the service worker
 
 Scores are stored in hundredths, so 375 is 3.75. Rating categories and their weights are in `data/categories.json`. An overall rating written by hand in an old review (`legacy_overall_rating`) always takes priority over the calculated one.
@@ -34,4 +34,4 @@ Scores are stored in hundredths, so 375 is 3.75. Rating categories and their wei
 
 ### Custom domain
 
-Set the domain in the repository's Pages settings, then set `SITE_URL` in the workflow's build step.
+Set the domain in the repository's Pages settings, then set `BASE_PATH` to `/` in the workflow's build step.

@@ -1,13 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Add or edit | Food Journal{% endblock %}
-{% block head %}<meta name="robots" content="noindex"><script type="module" src="{{ s.edit_js }}" data-repo="{{ s.repo }}" data-restaurants="{{ s.restaurants_json }}" data-visits="{{ s.visits_json }}"></script>{% endblock %}
+{% block csp_script %} 'wasm-unsafe-eval'{% endblock %}
+{% block csp_connect %} https://photon.komoot.io{% if !s.local() %} {{ s.api_origin() }}{% endif %}{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><script type="application/json" id="context">{{ s.json|safe }}</script><script type="module" src="{{ s.edit_js }}" data-restaurants="{{ s.restaurants_json }}" data-visits="{{ s.visits_json }}"></script>{% endblock %}
 {% block content %}
 <h1 class="text-5xl leading-none font-medium tracking-tight sm:text-7xl" id="title">Add a review</h1>
-<p class="mt-4 mb-8 max-w-[60ch] text-lg text-dim">Fill this in, then press Create on GitHub. Sign in there as <strong class="font-medium text-white">{{ s.owner() }}</strong>. Submissions from any other account are ignored.</p>
 {% let field = "mt-1 block w-full min-w-0 rounded-lg border border-edge bg-raised px-3 py-2.5 text-base text-white placeholder:text-dim focus-visible:outline-2 focus-visible:outline-lemon user-invalid:border-cherry" %}
 {% let label = "block text-sm text-dim" %}
 {% let submit = "rounded-full bg-lemon px-6 py-3 font-semibold text-black hover:brightness-110 active:brightness-95 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" %}
-<noscript><p class="mb-6">This form needs JavaScript. You can <a class="underline" href="https://github.com/{{ s.repo }}/issues/new/choose">use the GitHub forms</a> instead.</p></noscript>
+<noscript><p class="mt-6">Editing needs JavaScript.</p></noscript>
+<p class="mt-4 mb-8 text-dim">{% if s.local() %}Trial copy. Saves stay on this computer.{% else %}<span id="unlocked" class="hidden">Editing is unlocked on this device. <button id="lock" type="button" class="py-2 text-white underline underline-offset-4">Lock</button></span>{% endif %}</p>
+{% if !s.local() %}
+<form id="unlock" class="mb-10 hidden max-w-2xl space-y-4 rounded-2xl border border-edge p-5">
+<h2 class="text-2xl font-medium">Unlock editing</h2>
+<p class="text-dim">Only {{ s.owner() }} can do this. You need a GitHub key that works for this journal and nothing else.</p>
+<ol class="list-decimal space-y-1 pl-5 text-dim">
+<li><a class="text-white underline underline-offset-4" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Food+Journal&amp;description=Save+reviews&amp;target_name={{ s.owner() }}&amp;expires_in=365&amp;contents=write">Create a key on GitHub</a>, signed in as {{ s.owner() }}.</li>
+<li>Under Repository access, choose Only select repositories, then {{ s.repo }}.</li>
+<li>Check that Contents is set to Read and write, then generate the key and paste it here.</li>
+</ol>
+<input class="sr-only" name="username" autocomplete="username" value="{{ s.owner() }}" tabindex="-1" aria-hidden="true" readonly>
+<label class="{{ label }}">Key<input class="{{ field }}" type="password" name="key" autocomplete="current-password" required></label>
+<button class="{{ submit }}">Unlock</button>
+<p class="text-sm text-dim">The key stays on this device until you press Lock or it expires. Don't unlock on a shared computer.</p>
+</form>
+{% endif %}
 <section id="drafts" class="mb-8 hidden rounded-xl border border-edge p-4">
 <h2 class="text-2xl font-medium">Drafts on this device</h2>
 <p class="text-dim">None of these are published yet.</p>
@@ -16,7 +33,6 @@
 <p id="message" role="status" class="mb-6 hidden max-w-[65ch] rounded-xl border border-edge p-4"></p>
 
 <form data-op="edit-restaurant" class="hidden max-w-2xl space-y-5" autocomplete="off">
-<input type="hidden" name="restaurant_id">
 <div>
 <label class="{{ label }}">Name<input class="{{ field }}" name="name" data-lookup required maxlength="200"></label>
 <ul data-suggestions aria-label="Matching places" class="mt-1 hidden divide-y divide-edge overflow-hidden rounded-lg border border-edge bg-raised"></ul>
@@ -29,9 +45,9 @@
 <label class="{{ label }}">Cuisine<input class="{{ field }}" name="cuisine" placeholder="Malaysian, Cafe" maxlength="200"></label>
 </div>
 <input type="hidden" name="coordinates"><input type="hidden" name="place_id">
-<label class="{{ label }}">Reason for the change (public)<input class="{{ field }}" name="reason" maxlength="300"></label>
-<p class="text-dim">To add or replace the photo, press Continue, then drop it into the Photo box on GitHub.</p>
-<button class="{{ submit }}">Continue on GitHub</button>
+<label class="{{ label }}">Photo of the place<input class="{{ field }}" type="file" name="photo" accept="image/*"></label>
+<label data-remove-photo hidden class="flex items-center gap-3 text-dim"><input class="size-5" type="checkbox" name="remove_photo">Remove the current photo</label>
+<button class="{{ submit }}">Save</button>
 </form>
 
 {% for op in ["add-visit", "edit-visit"] %}
@@ -54,7 +70,7 @@
 </fieldset>
 {% else %}
 <h2 class="text-3xl font-medium" data-heading></h2>
-<input type="hidden" name="visit_id"><input type="hidden" name="version">
+<input type="hidden" name="version">
 {% endif %}
 <div class="grid gap-5 sm:grid-cols-3">
 <label class="{{ label }}">Visit date<input class="{{ field }}" type="date" name="visited_at"></label>
@@ -72,17 +88,14 @@
 <label class="{{ label }}">Best dishes, one per line<textarea class="{{ field }}" name="best_dishes" rows="3" maxlength="1000"></textarea></label>
 <label class="{{ label }}">Verdict<textarea class="{{ field }}" name="verdict" rows="2" maxlength="1000"></textarea></label>
 <label class="{{ label }}">Notes<textarea class="{{ field }}" name="notes" rows="4" maxlength="20000"></textarea></label>
-{% if *op == "add-visit" %}<p class="text-dim">You can add a photo of the place on the next page, in the Photo box.</p>{% endif %}
-{% if *op == "edit-visit" %}<label class="{{ label }}">Reason for the change (public)<input class="{{ field }}" name="reason" maxlength="300"></label>{% endif %}
-<button class="{{ submit }}">Continue on GitHub</button>
+{% if *op == "add-visit" %}<label class="{{ label }}">Photo of the place<input class="{{ field }}" type="file" name="photo" accept="image/*"></label>{% endif %}
+<button class="{{ submit }}">Save</button>
 </form>
 {% endfor %}
 
 <form data-op="delete-record" class="hidden max-w-2xl space-y-5" autocomplete="off">
 <h2 class="text-3xl font-medium" data-heading></h2>
-<p>It will disappear from the site but stay in the public history.</p>
-<input type="hidden" name="record_id"><input type="hidden" name="record_type">
-<label class="{{ label }}">Reason (public)<input class="{{ field }}" name="reason" required maxlength="300"></label>
-<button class="rounded-full bg-cherry px-6 py-3 font-semibold text-black hover:brightness-110 active:brightness-95 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Continue on GitHub</button>
+<p>It will disappear from the site but stay in the public history on GitHub.</p>
+<button class="rounded-full bg-cherry px-6 py-3 font-semibold text-black hover:brightness-110 active:brightness-95 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Delete</button>
 </form>
 {% endblock %}

@@ -1,9 +1,15 @@
-// Builds a prefilled GitHub issue from a form. Nothing here can write to the journal:
-// GitHub signs the owner in, and the workflow checks who submitted.
-const { repo, restaurants: restaurantsUrl, visits: visitsUrl } =
-  document.querySelector('script[data-repo]').dataset;
+// The owner's forms. Saving works like this:
+//   1. read the current data from GitHub
+//   2. let the journal's own Rust code (as WebAssembly) check and apply the change
+//   3. commit the result, which starts the publishing workflow
+//   4. keep the finished pages in this browser, so the owner sees them straight away
+// `site serve` answers steps 1 and 3 itself, so a trial never touches GitHub.
+const { base } = document.querySelector('script[data-base]').dataset;
+const { restaurants: restaurantsUrl, visits: visitsUrl } =
+  document.querySelector('script[data-restaurants]').dataset;
+const context = JSON.parse(document.getElementById('context').textContent);
+const local = context.api.startsWith('/');
 const message = document.getElementById('message');
-const MAX_URL = 7500; // GitHub answers 414 a little above 8,000 characters
 
 const params = new URLSearchParams(location.search);
 const op = params.get('op') ?? 'add-visit';
@@ -13,10 +19,13 @@ const form = document.querySelector(`form[data-op="${CSS.escape(op)}"]`);
 function say(text) {
   message.textContent = text;
   message.classList.toggle('hidden', !text);
+  if (text) message.scrollIntoView({ block: 'nearest' });
 }
 
 // ---- Drafts (IndexedDB) ----
 const draftKey = id ? `${op}:${id}` : op;
+// Chosen before saving, so a repeated save can't add the same review twice.
+let newId = crypto.randomUUID();
 
 function store(mode, action) {
   return new Promise((resolve, reject) => {
@@ -37,7 +46,8 @@ function store(mode, action) {
 }
 
 // ---- Form values ----
-const inputs = () => [...form.querySelectorAll('[name], [data-rating]')];
+const inputs = () =>
+  [...form.querySelectorAll('[name], [data-rating]')].filter((i) => i.type !== 'file' && i.type !== 'checkbox');
 const nameOf = (input) => input.name || `rating:${input.dataset.rating}`;
 const read = () => Object.fromEntries(inputs().map((i) => [nameOf(i), i.value.trim()]));
 function fill(values) {
@@ -47,34 +57,7 @@ function fill(values) {
   }
 }
 
-/** Always sent with an edit, and not a change in themselves. */
-const IDENTITY = ['visit_id', 'version', 'restaurant_id', 'reason'];
-
-/** The form's values as GitHub issue fields. For edits, only what changed. */
-function issueFields(values, original) {
-  const out = {};
-  const ratings = [];
-  for (const [name, value] of Object.entries(values)) {
-    const changed = !original || value !== original[name];
-    if (name.startsWith('rating:')) {
-      if (original ? changed : value) ratings.push(`${name.slice(7)}: ${value || 'NA'}`);
-    } else if (!original || IDENTITY.includes(name)) {
-      out[name] = value;
-    } else if (changed) {
-      out[name] = value || '-';
-    }
-  }
-  if (op === 'add-visit' || ratings.length) out.ratings = ratings.join('\n');
-  return out;
-}
-
-function issueUrl(title, fields) {
-  const query = new URLSearchParams({ template: `${op}.yml`, title });
-  for (const [name, value] of Object.entries(fields)) if (value) query.set(name, value);
-  return `https://github.com/${repo}/issues/new?${query}`;
-}
-
-// ---- Page ----
+// ---- The journal as it was when this page was drawn ----
 const load = async (url) => {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
@@ -97,36 +80,19 @@ const optionFor = (r) =>
 const known = (text) =>
   restaurants.find((r) => optionFor(r).toLowerCase() === text.trim().toLowerCase());
 
-/** True once the site already contains what the draft describes. */
-function isPublished({ op, id, submittedAt, values: v }) {
-  if (!submittedAt || loadFailed) return false;
-  const visit = visits.find((x) => x.id === id);
-  if (op === 'edit-visit') return visit?.version > Number(v.version);
-  if (op === 'edit-restaurant') return false; // no version to compare, so the owner discards it
-  if (op === 'delete-record') return ![...visits, ...restaurants].some((x) => x.id === id);
-  // GitHub's clock and this device's may differ a little.
-  const since = new Date(new Date(submittedAt) - 5 * 60_000).toISOString();
-  return visits.some(
-    (x) => x.created_at >= since && x.verdict === v.verdict && (x.visited_at ?? '') === v.visited_at,
-  );
-}
-
 const LABELS = {
   'add-visit': (d) => `Visit to ${d.values.restaurant || 'a restaurant'}`,
-  'edit-restaurant': (d) => `Changes to ${d.title}`,
-  'edit-visit': (d) => `Edit to ${d.title}`,
-  'delete-record': (d) => `Deletion of ${d.title}`,
+  'edit-visit': (d) => `Visit to ${d.title}, edited`,
+  'edit-restaurant': (d) => `${d.title}, edited`,
 };
 
 async function showDrafts() {
   const box = document.getElementById('drafts');
-  let drafts = await store('readonly', (s) => s.getAll());
+  const all = await store('readonly', (s) => s.getAll());
   // Forms that no longer exist leave drafts nobody can open.
-  const finished = (d) => !LABELS[d.op] || isPublished(d);
-  for (const draft of drafts.filter(finished)) {
+  const drafts = all.filter((d) => LABELS[d.op]);
+  for (const draft of all.filter((d) => !LABELS[d.op]))
     await store('readwrite', (s) => s.delete(draft.key));
-  }
-  drafts = drafts.filter((d) => !finished(d));
   box.classList.toggle('hidden', !drafts.length);
   box.querySelector('ul').replaceChildren(
     ...drafts.map((draft) => {
@@ -135,8 +101,7 @@ async function showDrafts() {
       const link = document.createElement('a');
       link.className = 'min-w-0 py-2 break-words underline underline-offset-4';
       link.href = `?${new URLSearchParams({ op: draft.op, ...(draft.id && { id: draft.id }) })}`;
-      link.textContent =
-        LABELS[draft.op](draft) + (draft.submittedAt ? ' (opened on GitHub, not published)' : '');
+      link.textContent = LABELS[draft.op](draft);
       const discard = document.createElement('button');
       discard.type = 'button';
       discard.className = 'shrink-0 py-2 text-cherry underline underline-offset-4';
@@ -156,19 +121,20 @@ async function showDrafts() {
 
 let saveTimer;
 let title = '';
-async function saveDraft(submittedAt = null) {
+async function saveDraft() {
   clearTimeout(saveTimer);
+  if (!LABELS[op]) return;
   try {
-    const draft = { key: draftKey, op, id, title, values: read(), submittedAt };
+    const draft = { key: draftKey, op, id, newId, title, values: read() };
     await store('readwrite', (s) => s.put(draft));
     await showDrafts();
   } catch (error) {
     console.warn(error);
-    say('This draft could not be saved on your device. Keep this page open until you submit.');
+    say('This draft could not be kept on your device. Stay on this page until you save.');
   }
 }
 
-/** Current values of the record being edited, or null if there is no such record. */
+/** Starting values of the form, or null if there is no such record. */
 function prepare() {
   if (op === 'add-visit') {
     const chosen = restaurants.find((r) => r.id === params.get('restaurant'));
@@ -178,8 +144,8 @@ function prepare() {
   const restaurant = restaurants.find((r) => r.id === id);
   if (op === 'edit-restaurant' && restaurant) {
     title = restaurant.name;
+    form.querySelector('[data-remove-photo]').hidden = !restaurant.image;
     return {
-      restaurant_id: id,
       name: title,
       address: restaurant.address,
       city: restaurant.city,
@@ -187,14 +153,12 @@ function prepare() {
       cuisine: restaurant.cuisine.join(', '),
       coordinates: restaurant.latitude === null ? '' : `${restaurant.latitude}, ${restaurant.longitude}`,
       place_id: restaurant.external_place_id ?? '',
-      reason: '',
     };
   }
   if (op === 'edit-visit' && visit) {
     title = restaurantName(visit);
     form.querySelector('[data-heading]').textContent = title;
     const values = {
-      visit_id: visit.id,
       version: String(visit.version),
       visited_at: visit.visited_at ?? '',
       bill: visit.bill_amount_paise === null ? '' : String(visit.bill_amount_paise / 100),
@@ -202,7 +166,6 @@ function prepare() {
       best_dishes: visit.best_dishes.join('\n'),
       verdict: visit.verdict,
       notes: visit.notes,
-      reason: '',
     };
     for (const [name, hundredths] of Object.entries(visit.ratings))
       values[`rating:${name}`] = hundredths === null ? '' : String(hundredths / 100);
@@ -211,49 +174,257 @@ function prepare() {
   if (op === 'delete-record' && (visit || restaurant)) {
     title = visit ? `visit to ${restaurantName(visit)}` : restaurant.name;
     form.querySelector('[data-heading]').textContent = `Delete ${title}?`;
-    return { record_id: id, record_type: visit ? 'visit' : 'restaurant' };
+    return {};
   }
   return null;
 }
 
-const PLACE = ['address', 'city', 'country', 'cuisine', 'coordinates', 'place_id'];
+// ---- The key ----
+const KEY = 'food-journal-key';
+const getKey = () => localStorage.getItem(KEY);
 
-function submit(original) {
-  const values = read();
-  const fields = issueFields(values, op.startsWith('edit-') ? original : null);
-  if (op === 'add-visit') {
-    if (!fields.ratings) return say('Rate at least one category.');
-    const existing = known(values.restaurant);
-    if (existing) {
-      fields.restaurant = existing.id;
-      for (const name of PLACE) delete fields[name];
+class KeyError extends Error {}
+
+/** One GitHub GraphQL request. */
+async function github(query, variables, key = getKey()) {
+  let response;
+  try {
+    response = await fetch(context.api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(!local && { Authorization: `Bearer ${key}` }) },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch {
+    throw new Error('GitHub could not be reached. Nothing is lost: your draft is on this device. Try again.');
+  }
+  if (response.status === 401) throw new KeyError('The key is wrong or has expired. Create a new one.');
+  if (!response.ok) throw new Error(`GitHub answered with an error (${response.status}). Try again in a minute.`);
+  const { data, errors } = await response.json();
+  if (errors?.length) {
+    const error = new Error(errors[0].message);
+    error.type = errors[0].type;
+    throw error;
+  }
+  return data;
+}
+
+const [owner, name] = context.repo.split('/');
+
+async function fetchData(key) {
+  const file = (path) => `object(expression: "main:data/${path}.json") { ... on Blob { text isTruncated } }`;
+  const { repository } = await github(
+    `query ($owner: String!, $name: String!) {
+      repository(owner: $owner, name: $name) {
+        viewerPermission
+        ref(qualifiedName: "refs/heads/main") { target { oid } }
+        restaurants: ${file('restaurants')}
+        visits: ${file('visits')}
+        categories: ${file('categories')}
+      }
+    }`,
+    { owner, name },
+    key,
+  );
+  if (!['ADMIN', 'MAINTAIN', 'WRITE'].includes(repository?.viewerPermission))
+    throw new KeyError(`This key can't change ${context.repo}. Create it while signed in as ${owner}.`);
+  const texts = ['restaurants', 'visits', 'categories'].map((n) => {
+    const blob = repository[n];
+    if (!blob?.text || blob.isTruncated) throw new Error(`GitHub did not return all of ${n}.json.`);
+    return [n, blob.text];
+  });
+  return { head: repository.ref.target.oid, ...Object.fromEntries(texts) };
+}
+
+function setUpLock() {
+  if (local) return;
+  const unlock = document.getElementById('unlock');
+  const show = () => {
+    unlock.classList.toggle('hidden', Boolean(getKey()));
+    document.getElementById('unlocked').classList.toggle('hidden', !getKey());
+    showButton();
+  };
+  unlock.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = unlock.querySelector('button');
+    const key = unlock.elements.key.value.trim();
+    button.disabled = true;
+    say('Checking the key…');
+    try {
+      await fetchData(key);
+      localStorage.setItem(KEY, key);
+      unlock.reset();
+      say('Unlocked.');
+    } catch (error) {
+      say(error.message);
+    }
+    button.disabled = false;
+    show();
+  });
+  document.getElementById('lock').addEventListener('click', () => {
+    localStorage.removeItem(KEY);
+    say('Locked. The key is gone from this device.');
+    show();
+  });
+  show();
+}
+
+// ---- Saving ----
+let journal;
+/** Runs the Rust `save` function on a request and returns its answer. */
+async function apply(request) {
+  journal ??= WebAssembly.instantiateStreaming(fetch(context.wasm));
+  let exports;
+  try {
+    ({ exports } = (await journal).instance);
+  } catch (error) {
+    journal = undefined;
+    throw new Error('Part of the editor did not load. Reload the page and try again.', { cause: error });
+  }
+  const input = new TextEncoder().encode(JSON.stringify(request));
+  const at = exports.reserve(input.length);
+  new Uint8Array(exports.memory.buffer, at, input.length).set(input);
+  const reply = exports.save(at, input.length);
+  const length = new DataView(exports.memory.buffer).getUint32(reply, true);
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(exports.memory.buffer, reply + 4, length)));
+}
+
+/** Shrinks a photo. Redrawing it also drops its metadata, such as where it was taken. */
+async function shrink(file) {
+  let picture;
+  try {
+    picture = await createImageBitmap(file);
+  } catch {
+    throw new Error('This browser can\'t read that photo. Try a JPEG or PNG.');
+  }
+  const scale = Math.min(1, 1200 / Math.max(picture.width, picture.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(picture.width * scale);
+  canvas.height = Math.round(picture.height * scale);
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#fff'; // JPEG has no transparency
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+  if (!blob) throw new Error('The photo could not be prepared. Try a smaller one.');
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+function toBase64(bytes) {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(text);
+}
+
+/** Keeps the finished pages in this browser until the real ones are published. */
+async function keepPreview(saved, photo) {
+  if (!navigator.serviceWorker?.controller) return false;
+  const live = await fetch(`${base}/version.json`, { cache: 'no-store' })
+    .then((r) => r.json())
+    .catch(() => null);
+  const cache = await caches.open('preview-food-journal');
+  const before = await (await cache.match(`${base}/preview.json`))?.json();
+  const older = [...(before ? [...before.older, before.version] : []), live].filter(Boolean);
+  const put = (path, body, type) =>
+    cache.put(encodeURI(`${base}/${path.replace(/index\.html$/, '')}`), new Response(body, { headers: { 'Content-Type': type } }));
+  await Promise.all(
+    Object.entries(saved.pages)
+      .filter(([path]) => path !== 'version.json')
+      .map(([path, body]) =>
+        put(path, body, path.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8'),
+      ),
+  );
+  if (photo) await put(`assets/${photo.name}`, photo.bytes, 'image/jpeg');
+  await put(
+    'preview.json',
+    JSON.stringify({ version: saved.version, older, savedAt: Date.now() }),
+    'application/json',
+  );
+  return true;
+}
+
+async function save() {
+  const values = { ...read(), id: id ?? newId };
+  if (op === 'add-visit') values.restaurant = known(values.restaurant)?.id ?? values.restaurant;
+  if (form.elements.remove_photo?.checked) values.remove_photo = 'on';
+  const file = form.elements.photo?.files[0];
+  let photo;
+  if (file) {
+    photo = { name: `${crypto.randomUUID()}.jpg`, bytes: await shrink(file) };
+    values.photo = photo.name;
+  }
+
+  for (let attempt = 1; ; attempt++) {
+    const { head, ...data } = await fetchData();
+    const saved = await apply({ op, now: new Date().toISOString(), values, ...data, context });
+    if (saved.error) throw new Error(saved.error);
+    const additions = Object.entries(saved.files).map(([path, text]) => ({
+      path,
+      contents: toBase64(new TextEncoder().encode(text)),
+    }));
+    if (photo) additions.push({ path: `data/images/${photo.name}`, contents: toBase64(photo.bytes) });
+    try {
+      await github(
+        `mutation ($input: CreateCommitOnBranchInput!) {
+          createCommitOnBranch(input: $input) { commit { oid } }
+        }`,
+        {
+          input: {
+            branch: { repositoryNameWithOwner: context.repo, branchName: 'main' },
+            message: { headline: saved.message },
+            fileChanges: { additions, deletions: saved.deletions.map((path) => ({ path })) },
+            expectedHeadOid: head,
+          },
+        },
+      );
+      return { saved, photo };
+    } catch (error) {
+      // Something else was saved in between. Apply the change to the newer data.
+      if (error.type !== 'STALE_DATA' || attempt === 3) throw error;
     }
   }
-  // A restaurant may be opened on GitHub unchanged, to add only a photo there.
-  if (op === 'edit-visit' && Object.keys(fields).every((k) => IDENTITY.includes(k)))
-    return say('Nothing has changed yet.');
+}
 
-  const heading = {
-    'add-visit': `Add visit: ${values.restaurant}`,
-    'edit-restaurant': `Edit restaurant: ${title}`,
-    'edit-visit': `Edit visit: ${title}`,
-    'delete-record': `Delete ${title}`,
-  }[op];
-  let url = issueUrl(heading, fields);
-  let note = `Press Create on GitHub to finish, signed in as ${repo.split('/')[0]}. The site updates a few minutes later.`;
-  if (url.length > MAX_URL && fields.notes) {
-    const { notes, ...rest } = fields;
-    url = issueUrl(heading, rest);
-    note = 'Your notes are too long for the link, so they were copied. Paste them into Notes on GitHub, then press Create.';
-    navigator.clipboard.writeText(notes).catch(() => {
-      say('Your notes are too long for the link and could not be copied. Copy them from this page into Notes on GitHub, then press Create.');
-    });
+let saving = false;
+function showButton() {
+  const button = form?.querySelector('button:not([type="button"])');
+  if (!button) return;
+  button.dataset.label ??= button.textContent;
+  const ready = local || getKey();
+  button.disabled = saving || !navigator.onLine || !ready;
+  button.textContent = saving
+    ? 'Saving…'
+    : !navigator.onLine
+      ? 'Go online to save'
+      : ready
+        ? button.dataset.label
+        : 'Unlock editing to save';
+}
+
+async function submit() {
+  if (saving) return;
+  saving = true;
+  showButton();
+  say('');
+  try {
+    await saveDraft();
+    const { saved, photo } = await save();
+    // Saved for good from here on. Trouble below must not look like a failed save.
+    const shown = await keepPreview(saved, photo).catch((error) => console.warn(error));
+    await store('readwrite', (s) => s.delete(draftKey)).catch((error) => console.warn(error));
+    if (shown || local) return location.assign(encodeURI(saved.url));
+    say('Saved. It will be on the site in a minute or two.');
+    form.classList.add('hidden');
+  } catch (error) {
+    console.warn(error);
+    say(error.message);
+    if (error instanceof KeyError) {
+      localStorage.removeItem(KEY);
+      document.getElementById('unlock')?.classList.remove('hidden');
+    }
   }
-  if (url.length > MAX_URL)
-    return say('This is too long to send to GitHub. Shorten the verdict or the dishes.');
-  say(note);
-  open(url, '_blank', 'noopener');
-  saveDraft(new Date().toISOString());
+  saving = false;
+  showButton();
 }
 
 // ---- Place lookup. Swap this function to change provider. ----
@@ -370,28 +541,20 @@ function showNewPlace() {
 
 async function start() {
   if (!form) return location.replace(location.pathname);
-  document.getElementById('title').textContent = {
-    'edit-visit': 'Edit visit',
-    'edit-restaurant': 'Edit restaurant',
-    'delete-record': 'Delete',
-  }[op] ?? 'Add a review';
+  document.getElementById('title').textContent =
+    { 'edit-visit': 'Edit visit', 'edit-restaurant': 'Edit restaurant', 'delete-record': 'Delete' }[op] ??
+    'Add a review';
   const original = prepare();
   if (!original) {
-    form.querySelector('button').disabled = true;
-    say(loadFailed ? 'The journal data did not load. Check your connection and reload.' : 'That record does not exist. It may have been deleted.');
-    await showDrafts();
-    return;
+    say(
+      loadFailed
+        ? 'The journal did not load. Check your connection and reload.'
+        : 'That record does not exist. It may have been deleted.',
+    );
+    return showDrafts();
   }
   fill(original);
-  await showDrafts();
-  const draft = await store('readonly', (s) => s.get(draftKey));
-  if (draft && op === 'edit-visit' && draft.values.version !== original.version) {
-    say('The visit changed after you saved this draft, so the current version is shown. Discard the draft or redo your edit.');
-  } else if (draft && !params.has('restaurant')) {
-    fill(draft.values);
-    say('Draft restored. It is not published.');
-  }
-
+  form.classList.remove('hidden');
   for (const input of form.querySelectorAll('[type="date"]'))
     input.max = new Date().toLocaleDateString('en-CA');
   form.addEventListener('input', () => {
@@ -400,24 +563,29 @@ async function start() {
   });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    submit(original);
+    submit();
   });
-  const button = form.querySelector('button:not([type="button"])');
-  const online = () => {
-    button.disabled = !navigator.onLine;
-    button.textContent = navigator.onLine ? 'Continue on GitHub' : 'Go online to submit';
-  };
-  addEventListener('online', online);
-  addEventListener('offline', online);
-  online();
+  addEventListener('online', showButton);
+  addEventListener('offline', showButton);
+  setUpLock();
+  showButton();
   const lookup = form.querySelector('[data-lookup]');
   if (lookup) setUpLookup(lookup);
+
+  const draft = await store('readonly', (s) => s.get(draftKey));
+  if (draft && op === 'edit-visit' && draft.values.version !== original.version) {
+    say('The visit changed after you started this draft, so the current version is shown.');
+  } else if (draft && !params.has('restaurant')) {
+    fill(draft.values);
+    newId = draft.newId ?? newId;
+    say('Draft restored. It is not saved to the journal yet. Photos are not kept in drafts.');
+  }
   showNewPlace();
-  form.classList.remove('hidden');
+  await showDrafts();
 }
 
 start().catch((error) => {
   console.error(error);
-  form?.classList.remove('hidden');
-  say('Drafts are unavailable in this browser. You can still use the GitHub forms directly.');
+  showNewPlace();
+  say('Drafts are unavailable in this browser. You can still save.');
 });

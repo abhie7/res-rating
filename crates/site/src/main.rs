@@ -1,18 +1,17 @@
-mod issues;
-mod photo;
-mod render;
+mod build;
 mod seed;
+mod serve;
 mod store;
 
 use std::{path::Path, process::ExitCode};
 
-pub type Result<T> = std::result::Result<T, String>;
+use journal::Result;
 
 const USAGE: &str = "Usage:
-  site check                                   Validate data/
-  site build                                   Write the website to dist/
-  site seed FILE [--write]                     Preview an import, or save it
-  site apply-issues FILE OWNER [ISSUE_NUMBER]  Apply submissions, print JSON results";
+  site check                Validate data/
+  site build                Write the website to dist/
+  site serve [PORT]         Run it here. Saves stay on this computer
+  site seed FILE [--write]  Preview an import, or save it";
 
 fn run(args: &[&str]) -> Result<()> {
     let root = Path::new(".");
@@ -26,18 +25,11 @@ fn run(args: &[&str]) -> Result<()> {
             );
             Ok(())
         }
-        ["build"] => render::build(root, &store::load(root)?),
+        ["build"] => build::build(root, &store::load(root)?, false),
+        ["serve"] => serve::serve(root, 4321),
+        ["serve", port] => serve::serve(root, port.parse().map_err(|_| "Port must be a number")?),
         ["seed", file] => seed::run(root, Path::new(file), false),
         ["seed", file, "--write"] => seed::run(root, Path::new(file), true),
-        ["apply-issues", file, owner] => issues::run(root, Path::new(file), owner, None),
-        ["apply-issues", file, owner, number] => {
-            // Empty on manual runs, where no single issue started the workflow.
-            let number = match *number {
-                "" => None,
-                n => Some(n.parse().map_err(|_| "Issue number must be a number")?),
-            };
-            issues::run(root, Path::new(file), owner, number)
-        }
         _ => Err(USAGE.into()),
     }
 }

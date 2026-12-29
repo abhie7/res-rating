@@ -187,7 +187,6 @@ pub(crate) mod tests {
             }],
             visits: vec![visit(&[Some(450), None])],
             categories: categories(2),
-            metadata: Metadata::default(),
         }
     }
 

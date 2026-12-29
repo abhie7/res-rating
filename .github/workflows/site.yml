@@ -1,42 +1,23 @@
 name: Site
 
+# Saving on the site commits to main, which starts this.
 on:
   push:
     branches: [main]
-  issues:
-    types: [opened, edited]
   workflow_dispatch:
 
-# One run at a time, none dropped. Strangers' issues get their own group, so they can't
-# hold up the queue. Their jobs are all skipped below.
+# A newer push replaces one still waiting. Every run publishes the tip of main.
 concurrency:
-  group: ${{ (github.event_name != 'issues' || (github.event.issue.user.login == github.repository_owner && github.actor == github.repository_owner)) && 'site' || format('ignored-{0}', github.run_id) }}
-  cancel-in-progress: false
-  queue: max
+  group: site
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
-  apply:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'issues' &&
-       github.event.issue.user.login == github.repository_owner &&
-       github.actor == github.repository_owner)
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      issues: write
-    outputs:
-      accepted: ${{ steps.apply.outputs.accepted }}
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      OWNER: ${{ github.repository_owner }}
-      ISSUE: ${{ github.event.issue.number }}
+    timeout-minutes: 15
     steps:
-      # The tip of main, not the commit that was current when this run was queued.
       - uses: actions/checkout@v7
         with:
           ref: main
@@ -45,48 +26,14 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: apply-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'crates/**') }}
-      - name: Apply open submissions
-        id: apply
-        run: |
-          gh issue list --state open --author "$OWNER" --limit 100 \
-            --json number,body,author,labels,createdAt,updatedAt > "$RUNNER_TEMP/issues.json"
-          # Only GitHub's own attachments, only from the owner's issues, saved under their ID.
-          mkdir -p "$RUNNER_TEMP/photos"
-          jq -r '.[].body' "$RUNNER_TEMP/issues.json" |
-            grep -oE 'https://github\.com/user-attachments/assets/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}' |
-            sort -u | while read -r url; do
-              curl -sSfL --proto '=https' --max-time 60 --max-filesize 25000000 \
-                -o "$RUNNER_TEMP/photos/${url##*/}" "$url" || echo "Could not download $url"
-            done
-          cargo run --locked --quiet -p site -- apply-issues "$RUNNER_TEMP/issues.json" "$OWNER" "$ISSUE" \
-            > "$RUNNER_TEMP/report.json"
-          echo "accepted=$(jq -c .accepted "$RUNNER_TEMP/report.json")" >> "$GITHUB_OUTPUT"
-      - name: Commit
-        run: |
-          git add data
-          git diff --cached --quiet && exit 0
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update journal from $(jq -r '.accepted | map("#\(.)") | join(", ")' "$RUNNER_TEMP/report.json")"
-          git push origin HEAD:main
-      - name: Explain rejections
-        run: |
-          jq -c '.rejected[]' "$RUNNER_TEMP/report.json" | while read -r item; do
-            number=$(jq -r .number <<< "$item")
-            jq -r '"This was not applied:\n\n" + (.reason | split("\n") | map("> " + .) | join("\n")) + "\n\nEdit the issue to try again, or close it."' \
-              <<< "$item" > "$RUNNER_TEMP/comment.md"
-            gh issue comment "$number" --body-file "$RUNNER_TEMP/comment.md"
-            gh issue edit "$number" --add-label rejected
-          done
+          key: test-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'crates/**') }}
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
 
   build:
-    needs: apply
-    if: ${{ !cancelled() && (github.event_name == 'push' || needs.apply.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -99,18 +46,13 @@ jobs:
             .tools
           key: build-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'scripts/tailwind.sh') }}
       - run: test -x .tools/tailwindcss || scripts/tailwind.sh
-      - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
-      - run: cargo run --locked -p site -- check
       - run: cargo run --locked -p site -- build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    needs: [test, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -119,27 +61,6 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
-    outputs:
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
-
-  close:
-    needs: [apply, deploy]
-    if: ${{ !cancelled() && needs.apply.result == 'success' && needs.deploy.result == 'success' && needs.apply.outputs.accepted != '[]' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      issues: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      ACCEPTED: ${{ needs.apply.outputs.accepted }}
-      URL: ${{ needs.deploy.outputs.url }}
-    steps:
-      - run: |
-          for number in $(jq -r '.[]' <<< "$ACCEPTED"); do
-            gh issue edit "$number" --remove-label rejected
-            gh issue close "$number" --comment "Published: $URL"
-          done

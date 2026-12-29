@@ -22,9 +22,9 @@
 </div>
 <p class="mt-3 flex flex-wrap gap-x-5 text-sm text-dim">
 {% if let (Some(lat), Some(lon)) = (p.r.latitude, p.r.longitude) %}<a class="{{ action }}" href="https://www.openstreetmap.org/?mlat={{ lat }}&amp;mlon={{ lon }}#map=18/{{ lat }}/{{ lon }}">Map</a>{% endif %}
-<a class="{{ action }}" href="{{ s.base }}/edit/?op=add-visit&amp;restaurant={{ p.r.id }}">Rate a visit</a>
-<a class="{{ action }}" href="{{ s.base }}/edit/?op=edit-restaurant&amp;id={{ p.r.id }}">Edit details or photo</a>
-{% if p.visits.is_empty() %}<a class="{{ action }}" href="{{ s.base }}/edit/?op=delete-record&amp;id={{ p.r.id }}">Delete</a>{% endif %}
+<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=add-visit&amp;restaurant={{ p.r.id }}">Rate a visit</a>
+<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=edit-restaurant&amp;id={{ p.r.id }}">Edit details or photo</a>
+{% if p.visits.is_empty() %}<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=delete-record&amp;id={{ p.r.id }}">Delete</a>{% endif %}
 </p>
 {% if p.visits.is_empty() %}<p class="mt-10 text-2xl">Not rated yet.</p>{% endif %}
 {% for m in p.visits %}
@@ -41,9 +41,8 @@
 </dl>
 {% if !m.v.notes.is_empty() %}<p class="mt-8 max-w-[65ch] text-lg whitespace-pre-line">{{ m.v.notes }}</p>{% endif %}
 <p class="mt-6 flex flex-wrap gap-x-5 text-sm text-dim">
-<a class="{{ action }}" href="{{ s.base }}/edit/?op=edit-visit&amp;id={{ m.v.id }}">Edit visit</a>
-<a class="{{ action }}" href="{{ s.base }}/edit/?op=delete-record&amp;id={{ m.v.id }}">Delete visit</a>
-<span class="py-2">Version {{ m.v.version }}</span>
+<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=edit-visit&amp;id={{ m.v.id }}">Edit visit</a>
+<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=delete-record&amp;id={{ m.v.id }}">Delete visit</a>
 </p>
 </article>
 {% endfor %}

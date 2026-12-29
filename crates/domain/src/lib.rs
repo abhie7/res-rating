@@ -3,7 +3,7 @@
 mod rating;
 mod validation;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 pub use uuid::Uuid;
@@ -29,11 +29,11 @@ pub struct Restaurant {
     pub created_at: String,
 }
 
-/// Where a visit came from: a GitHub issue number, or a reference to an imported message.
+/// Where a visit came from: saved on the site, or imported from an old message.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Source {
-    Issue(u64),
+    Owner,
     Import(String),
 }
 
@@ -74,21 +74,14 @@ pub struct Categories {
     pub categories: Vec<Category>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct Metadata {
-    /// Issues already applied, so a rerun never applies one twice.
-    pub applied_issues: BTreeSet<u64>,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct Dataset {
     pub restaurants: Vec<Restaurant>,
     pub visits: Vec<Visit>,
     pub categories: Vec<Category>,
-    pub metadata: Metadata,
 }
 
-/// Stable ID for a record, so importing or processing the same source twice gives the same ID.
+/// Stable ID for a record, so importing the same source twice gives the same ID.
 pub fn stable_id(kind: &str, source: &str) -> Uuid {
     let key = format!("food-journal/{kind}/{source}");
     Uuid::new_v5(&Uuid::NAMESPACE_URL, key.as_bytes())

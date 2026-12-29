@@ -29,6 +29,13 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/** A page the owner has saved that isn't published yet. app.js removes these. */
+async function saved(url) {
+  if (!(await caches.has('preview-food-journal'))) return undefined;
+  const cache = await caches.open('preview-food-journal');
+  return cache.match(url.origin + url.pathname);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -49,7 +56,7 @@ self.addEventListener('fetch', (event) => {
     );
   } else if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(
+      saved(url).then((page) => page ?? fetch(request)).catch(
         async () =>
           (await caches.match(request, { ignoreSearch: true })) ??
           (await caches.match('__BASE__/404.html')) ??

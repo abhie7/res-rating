@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://photon.komoot.io; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'{% block csp_script %}{% endblock %}; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'{% block csp_connect %}{% endblock %}; base-uri 'none'; form-action 'self'">
 <title>{% block title %}{% endblock %}</title>
 <meta name="description" content="{% block description %}Restaurants I have eaten at, what I ordered, what it cost and how I rated it.{% endblock %}">
 <meta name="theme-color" content="#000000">
@@ -12,13 +12,13 @@
 <link rel="manifest" href="{{ s.base }}/manifest.json">
 <link rel="icon" href="{{ s.base }}/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ s.base }}/icons/apple-touch-icon.png">
-<script type="module" src="{{ s.app_js }}" data-base="{{ s.base }}"></script>
+<script type="module" src="{{ s.app_js }}" data-base="{{ s.base }}"{% if s.local() %} data-local{% endif %}></script>
 {% block head %}{% endblock %}
 </head>
 <body class="flex min-h-dvh flex-col bg-page pb-[calc(5.5rem+env(safe-area-inset-bottom))] font-sans text-white antialiased selection:bg-lemon selection:text-black accent-lemon caret-lemon sm:pb-0">
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:m-2 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-black">Skip to content</a>
 <svg width="0" height="0" class="absolute" aria-hidden="true"><clipPath id="panel" clipPathUnits="objectBoundingBox"><path transform="scale(.00294118 .00243902)" d="M0 40Q0 27 13 27H62Q70 27 75 21L87 7Q93 0 102 0H327Q340 0 340 13V370Q340 383 327 383H240Q232 383 227 389L215 403Q209 410 200 410H13Q0 410 0 397Z"/></clipPath></svg>
-<p id="offline" role="status" class="hidden bg-lemon px-4 py-2 text-center text-sm font-medium text-black"></p>
+<p id="notice" role="status" class="hidden bg-lemon px-4 py-2 text-center text-sm font-medium text-black"></p>
 {% let active = self.section() %}
 {% let link = "rounded-full px-4 py-2.5 font-medium text-dim hover:text-white aria-[current]:bg-white aria-[current]:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lemon" %}
 <nav aria-label="Main" class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 rounded-full border border-edge bg-raised p-1 whitespace-nowrap sm:static sm:mx-auto sm:mt-4 sm:w-fit sm:translate-x-0">

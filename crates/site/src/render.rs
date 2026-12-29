@@ -1,39 +1,51 @@
-//! Writes the finished website to `dist/`.
+//! Draws every page from the data.
 
-use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
-    fs,
-    path::Path,
-    process::Command,
-};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use askama::Template;
 use domain::{
     Category, Dataset, Restaurant, Uuid, Visit, calculated_rating, mean, normalize,
     per_person_paise, visit_rating,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-use crate::Result;
+use crate::{Result, hash};
 
-/// Values every page needs.
-struct Ctx {
-    site_url: String,
-    base: String,
-    repo: String,
-    css: String,
-    font: String,
-    app_js: String,
-    directory_js: String,
-    edit_js: String,
-    restaurants_json: String,
-    visits_json: String,
-    search_json: String,
+/// Addresses of the fixed files, decided when the site is built.
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct Ctx {
+    pub base: String,
+    pub repo: String,
+    /// Where saves are sent.
+    pub api: String,
+    pub css: String,
+    pub font: String,
+    pub app_js: String,
+    pub directory_js: String,
+    pub edit_js: String,
+    pub wasm: String,
+    // The rest depends on the data and is filled in by `pages`.
+    #[serde(skip)]
+    pub restaurants_json: String,
+    #[serde(skip)]
+    pub visits_json: String,
+    #[serde(skip)]
+    pub search_json: String,
+    /// This struct as JSON, for the edit page to pass back to `save`.
+    #[serde(skip)]
+    pub json: String,
 }
 
 impl Ctx {
     fn owner(&self) -> &str {
         self.repo.split('/').next().unwrap_or_default()
+    }
+    /// True when saves go to `site serve` on this computer instead of GitHub.
+    fn local(&self) -> bool {
+        self.api.starts_with('/')
+    }
+    fn api_origin(&self) -> &str {
+        self.api.trim_end_matches("/graphql")
     }
 }
 
@@ -354,7 +366,7 @@ fn recency(v: &Visit) -> (&str, &str) {
     (v.visited_at.as_deref().unwrap_or(""), &v.created_at)
 }
 
-fn places<'a>(data: &'a Dataset, base: &str, images: &HashMap<String, String>) -> Vec<Place<'a>> {
+fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
     let mut slugs: HashMap<String, Uuid> = HashMap::new();
     let mut out: Vec<Place> = data
         .restaurants
@@ -397,7 +409,7 @@ fn places<'a>(data: &'a Dataset, base: &str, images: &HashMap<String, String>) -
             Place {
                 r,
                 number,
-                image: r.image.as_ref().and_then(|i| images.get(i)).cloned(),
+                image: r.image.as_ref().map(|i| format!("{base}/assets/{i}")),
                 from,
                 to,
                 pills: pills(&dishes, number),
@@ -503,132 +515,25 @@ fn cuisines(places: &[Place]) -> Ranking {
     }
 }
 
-/// Collects output files and remembers their names for the offline cache.
-struct Output<'a> {
-    dir: &'a Path,
-    base: String,
-    urls: Vec<String>,
-    /// Everything written so far, for the service worker's version.
-    digest: Vec<u8>,
+/// Everything on the site that depends on the data.
+pub struct Site {
+    /// Path and content.
+    pub files: Vec<(String, String)>,
+    /// Page address of each restaurant.
+    pub urls: HashMap<Uuid, String>,
+    /// Changes whenever the data does.
+    pub version: String,
 }
 
-fn hash(bytes: &[u8]) -> String {
-    let id = Uuid::new_v5(&Uuid::NAMESPACE_URL, bytes);
-    id.simple().to_string()[..10].to_string()
-}
+pub fn pages(data: &Dataset, mut s: Ctx) -> Result<Site> {
+    let text = |e: serde_json::Error| e.to_string();
+    let mut files: Vec<(String, String)> = Vec::new();
+    let base = s.base.clone();
+    // Safe inside a <script> block.
+    s.json = serde_json::to_string(&s)
+        .map_err(text)?
+        .replace('<', "\\u003c");
 
-impl Output<'_> {
-    fn write(&mut self, path: &str, bytes: &[u8]) -> Result<()> {
-        let file = self.dir.join(path);
-        let fail = |e| format!("{}: {e}", file.display());
-        fs::create_dir_all(file.parent().unwrap_or(self.dir)).map_err(fail)?;
-        fs::write(&file, bytes).map_err(fail)
-    }
-
-    fn cached(&mut self, path: &str, bytes: &[u8]) -> Result<String> {
-        self.write(path, bytes)?;
-        self.digest.extend(hash(bytes).bytes());
-        let url = format!("{}/{}", self.base, path.trim_end_matches("index.html"));
-        self.urls.push(url.clone());
-        Ok(url)
-    }
-
-    /// Writes `assets/name.HASH.ext`, so browsers can keep it for good.
-    fn asset(&mut self, name: &str, ext: &str, bytes: &[u8]) -> Result<String> {
-        self.cached(&format!("assets/{name}.{}.{ext}", hash(bytes)), bytes)
-    }
-
-    fn json<T: Serialize>(&mut self, name: &str, value: &T) -> Result<String> {
-        let bytes = serde_json::to_vec(value).map_err(|e| e.to_string())?;
-        self.asset(name, "json", &bytes)
-    }
-
-    fn page(&mut self, path: &str, template: &impl Template) -> Result<()> {
-        let html = template.render().map_err(|e| e.to_string())?;
-        self.cached(path, html.as_bytes()).map(|_| ())
-    }
-}
-
-fn read(path: &Path) -> Result<Vec<u8>> {
-    fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-fn read_text(path: &Path) -> Result<String> {
-    String::from_utf8(read(path)?).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-fn tailwind(root: &Path) -> Result<String> {
-    let bin = root.join(".tools/tailwindcss");
-    let bin = bin
-        .canonicalize()
-        .map_err(|_| "Tailwind is missing. Run scripts/tailwind.sh first.".to_string())?;
-    let out = Command::new(bin)
-        .args(["--input", "static/app.css", "--minify"])
-        .current_dir(root)
-        .output()
-        .map_err(|e| format!("Tailwind: {e}"))?;
-    if !out.status.success() {
-        return Err(String::from_utf8_lossy(&out.stderr).into_owned());
-    }
-    String::from_utf8(out.stdout).map_err(|e| e.to_string())
-}
-
-pub fn build(root: &Path, data: &Dataset) -> Result<()> {
-    let env = |name: &str, default: &str| {
-        std::env::var(name)
-            .ok()
-            .filter(|v| !v.is_empty())
-            .unwrap_or_else(|| default.into())
-    };
-    let site_url = env("SITE_URL", "https://abhie7.github.io/res-rating")
-        .trim_end_matches('/')
-        .to_string();
-    let host_and_path = site_url
-        .split_once("://")
-        .ok_or("SITE_URL must start with https://")?
-        .1;
-    let base = host_and_path
-        .split_once('/')
-        .map_or(String::new(), |(_, path)| format!("/{path}"));
-
-    let dist = root.join("dist");
-    if dist.exists() {
-        fs::remove_dir_all(&dist).map_err(|e| format!("dist: {e}"))?;
-    }
-    let stat = root.join("static");
-    let mut out = Output {
-        dir: &dist,
-        base: base.clone(),
-        urls: vec![],
-        digest: vec![],
-    };
-
-    let font = out.asset(
-        "host-grotesk",
-        "woff2",
-        &read(&stat.join("host-grotesk.woff2"))?,
-    )?;
-    let mono = out.asset(
-        "geist-mono",
-        "woff2",
-        &read(&stat.join("geist-mono.woff2"))?,
-    )?;
-    let css = tailwind(root)?
-        .replace("host-grotesk.woff2", &font)
-        .replace("geist-mono.woff2", &mono);
-
-    // Photos are saved for offline use when seen, not up front, so they stay off the list.
-    let mut images = HashMap::new();
-    for name in data.restaurants.iter().filter_map(|r| r.image.as_ref()) {
-        let bytes = read(&root.join("data/images").join(name))?;
-        let path = format!(
-            "assets/{}.{}.jpg",
-            name.trim_end_matches(".jpg"),
-            hash(&bytes)
-        );
-        out.write(&path, &bytes)?;
-        images.insert(name.clone(), format!("{base}/{path}"));
-    }
     let search: Vec<_> = data
         .restaurants
         .iter()
@@ -642,32 +547,37 @@ pub fn build(root: &Path, data: &Dataset) -> Result<()> {
             (r.id, text.join(" \n "))
         })
         .collect();
-    let mut js = |name: &str| -> Result<String> {
-        let bytes = read(&stat.join(format!("js/{name}.js")))?;
-        out.asset(name, "js", &bytes)
+    let mut asset = |name: &str, body: String| {
+        let path = format!("assets/{name}.{}.json", hash(body.as_bytes()));
+        let url = format!("{base}/{path}");
+        files.push((path, body));
+        url
     };
-    let (app_js, directory_js, edit_js) = (js("app")?, js("directory")?, js("edit")?);
-    let s = Ctx {
-        site_url,
-        base: base.clone(),
-        repo: env("GITHUB_REPOSITORY", "abhie7/res-rating"),
-        css: out.asset("app", "css", css.as_bytes())?,
-        font,
-        app_js,
-        directory_js,
-        edit_js,
-        restaurants_json: out.json("restaurants", &data.restaurants)?,
-        visits_json: out.json("visits", &data.visits)?,
-        search_json: out.json("search", &search)?,
-    };
+    let restaurants_json = serde_json::to_string(&data.restaurants).map_err(text)?;
+    let visits_json = serde_json::to_string(&data.visits).map_err(text)?;
+    let categories_json = serde_json::to_string(&data.categories).map_err(text)?;
+    let version = hash(
+        [&*restaurants_json, &visits_json, &categories_json]
+            .concat()
+            .as_bytes(),
+    );
+    s.restaurants_json = asset("restaurants", restaurants_json);
+    s.visits_json = asset("visits", visits_json);
+    s.search_json = asset("search", serde_json::to_string(&search).map_err(text)?);
+    files.push(("version.json".into(), format!("\"{version}\"")));
 
-    let places = places(data, &base, &images);
+    let mut page = |path: &str, template: &dyn askama::DynTemplate| -> Result<()> {
+        let html = template.dyn_render().map_err(|e| e.to_string())?;
+        files.push((path.into(), html));
+        Ok(())
+    };
+    let places = places(data, &base);
     let average = mean(
         data.visits
             .iter()
             .filter_map(|v| visit_rating(v, &data.categories)),
     );
-    out.page(
+    page(
         "index.html",
         &Index {
             s: &s,
@@ -685,7 +595,7 @@ pub fn build(root: &Path, data: &Dataset) -> Result<()> {
     )?;
     for p in &places {
         let path = format!("{}index.html", &p.url[base.len() + 1..]);
-        out.page(&path, &RestaurantPage { s: &s, p })?;
+        page(&path, &RestaurantPage { s: &s, p })?;
     }
 
     let mut lists = vec![
@@ -700,7 +610,7 @@ pub fn build(root: &Path, data: &Dataset) -> Result<()> {
         ),
     ];
     lists.retain(|l| !l.rows.is_empty());
-    out.page(
+    page(
         "statistics/index.html",
         &Statistics {
             s: &s,
@@ -714,41 +624,21 @@ pub fn build(root: &Path, data: &Dataset) -> Result<()> {
         },
     )?;
     let categories: Vec<&Category> = data.categories.iter().filter(|c| c.enabled).collect();
-    out.page(
+    page(
         "about/index.html",
         &About {
             s: &s,
             categories: categories.clone(),
         },
     )?;
-    out.page("edit/index.html", &Edit { s: &s, categories })?;
-    out.page("404.html", &NotFound { s: &s })?;
+    page("edit/index.html", &Edit { s: &s, categories })?;
+    page("404.html", &NotFound { s: &s })?;
 
-    for icon in [
-        "icon.svg",
-        "icon-192.png",
-        "icon-512.png",
-        "apple-touch-icon.png",
-    ] {
-        let bytes = read(&stat.join("icons").join(icon))?;
-        out.cached(&format!("icons/{icon}"), &bytes)?;
-    }
-    let manifest = read_text(&stat.join("manifest.json"))?.replace("__BASE__", &base);
-    out.cached("manifest.json", manifest.as_bytes())?;
-    out.write("fonts-OFL.txt", &read(&stat.join("fonts-OFL.txt"))?)?;
-
-    // Last, because it lists everything above.
-    let worker = read_text(&stat.join("sw.js"))?;
-    out.digest.extend(worker.bytes());
-    let version = hash(&out.digest);
-    let urls = serde_json::to_string(&out.urls).map_err(|e| e.to_string())?;
-    let worker = worker
-        .replace("__VERSION__", &version)
-        .replace("__BASE__", &base)
-        .replace("[\"__FILES__\"]", &urls);
-    out.write("sw.js", worker.as_bytes())?;
-    println!("Built {} files for {}", out.urls.len() + 2, s.site_url);
-    Ok(())
+    Ok(Site {
+        files,
+        urls: places.iter().map(|p| (p.r.id, p.url.clone())).collect(),
+        version,
+    })
 }
 
 #[cfg(test)]

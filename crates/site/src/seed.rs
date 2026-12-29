@@ -5,7 +5,9 @@ use std::{collections::BTreeMap, path::Path};
 use domain::{Dataset, Restaurant, Source, Visit, normalize, stable_id, visit_rating};
 use serde::Deserialize;
 
-use crate::{Result, store};
+use journal::{Result, check};
+
+use crate::store;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -129,7 +131,7 @@ fn import(data: &mut Dataset, seed: Seed) -> Result<Vec<String>> {
         ));
         data.visits.push(visit);
     }
-    store::check(data)?;
+    check(data)?;
     Ok(log)
 }
 
@@ -150,7 +152,7 @@ pub fn run(root: &Path, file: &Path, write: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use domain::{Category, Metadata};
+    use domain::Category;
 
     fn seed(reference: &str, address: &str, extra: &str) -> Seed {
         serde_json::from_str(&format!(
@@ -172,7 +174,6 @@ mod tests {
                 weight: 1,
                 enabled: true,
             }],
-            metadata: Metadata::default(),
         };
         import(&mut d, seed("m1", "Indiranagar", "")).unwrap();
         let before = d.clone();
