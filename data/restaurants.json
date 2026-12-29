@@ -112,9 +112,15 @@
     "longitude": 77.639208,
     "cuisine": [
       "Cafe",
-      "Experimental"
+      "Experimental",
+      "Coffee",
+      "Bakery"
     ],
     "external_place_id": "osm:N10051816953",
+    "images": [
+      "726ef22c-b114-4567-a46a-1612e1027c1f.jpg",
+      "d29302b0-b9b7-4065-8684-4a7467f06f33.jpg"
+    ],
     "visited_at": null,
     "bill_amount_paise": 121300,
     "people_count": 2,
@@ -127,7 +133,7 @@
       "ambience": 400,
       "comfort": 350,
       "drinks": 300,
-      "hospitality": 200,
+      "hospitality": 250,
       "hygiene": 350,
       "location": 400,
       "noise": 400,
@@ -138,8 +144,8 @@
       "waiting_time": 300
     },
     "created_at": "2026-12-29T12:00:00Z",
-    "updated_at": "2026-12-29T12:00:00Z",
-    "version": 1
+    "updated_at": "2026-12-29T11:26:47.616Z",
+    "version": 2
   },
   {
     "id": "2c992ca3-a87a-5ed8-808c-beed1c28a584",
