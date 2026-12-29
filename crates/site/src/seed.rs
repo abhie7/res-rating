@@ -43,7 +43,7 @@ struct Entry {
     verdict: String,
     #[serde(default)]
     notes: String,
-    ratings: BTreeMap<String, Option<u16>>,
+    ratings: BTreeMap<String, Option<i16>>,
     #[serde(default)]
     rating_comments: BTreeMap<String, String>,
     legacy_overall_rating: Option<f64>,

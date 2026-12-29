@@ -9,5 +9,5 @@
 </svg>
 {% endif %}
 <span class="absolute top-0 left-0.5 font-mono text-xs leading-5">{{ p.meals() }}</span>
-{% if p.per_person.is_some() %}<span class="absolute right-0.5 bottom-0 font-mono text-xs leading-5">{{ p.per_person_label }} each</span>{% endif %}
+{% if p.per_person.is_some() %}<span class="absolute right-0.5 bottom-0 font-mono text-xs leading-5">{{ p.per_person_label }} / {% include "person.html" %}</span>{% endif %}
 </div>

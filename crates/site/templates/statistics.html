@@ -2,7 +2,7 @@
 {% block title %}Statistics | Food Journal{% endblock %}
 {% block content %}
 <h1 class="text-5xl leading-none font-medium tracking-tight sm:text-7xl">Statistics</h1>
-<p class="mt-3 text-lg text-dim">{% if lists.is_empty() %}Statistics appear after the first rated visit.{% else %}The average bill is {{ average_bill }}, or {{ per_person }} each.{% endif %}</p>
+<p class="mt-3 text-lg text-dim">{% if lists.is_empty() %}Statistics appear after the first rated visit.{% else %}The average bill is {{ average_bill }}, or {{ per_person }} per person.{% endif %}</p>
 <div class="mt-10 grid gap-x-8 gap-y-12 md:grid-cols-2">
 {% for l in lists %}
 <section>

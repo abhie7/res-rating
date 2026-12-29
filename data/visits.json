@@ -197,5 +197,240 @@
     "created_at": "2026-12-29T12:00:00Z",
     "updated_at": "2026-12-29T12:00:00Z",
     "version": 1
+  },
+  {
+    "id": "323ea995-beb1-52b4-b68f-dee67656078e",
+    "restaurant_id": "9732e4de-96fb-5405-a026-d2c52b49a362",
+    "visited_at": null,
+    "bill_amount_paise": 322000,
+    "people_count": 6,
+    "best_dishes": [
+      "Yakimeshi Fried Rice"
+    ],
+    "verdict": "VFM, Good food, Realtime speed",
+    "notes": "",
+    "ratings": {
+      "ambience": 350,
+      "comfort": 375,
+      "drinks": 200,
+      "hospitality": 400,
+      "hygiene": null,
+      "location": 400,
+      "noise": 400,
+      "portion": 350,
+      "quality": 400,
+      "taste": 415,
+      "vfm": 500,
+      "waiting_time": 500
+    },
+    "legacy_overall_rating": null,
+    "source": {
+      "import": "msg-yak-kitchen"
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
+  },
+  {
+    "id": "a321917d-66bc-597c-9d7a-b3236638c379",
+    "restaurant_id": "9c13542f-0c8c-5aa1-8584-58d206d87b47",
+    "visited_at": null,
+    "bill_amount_paise": 126600,
+    "people_count": 2,
+    "best_dishes": [
+      "Dip sauce",
+      "Thicc as Cluck",
+      "Chick Magnet"
+    ],
+    "verdict": "Good Burgers, the best sauce ever 🤌🏼",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 400,
+      "drinks": null,
+      "hospitality": 300,
+      "hygiene": null,
+      "location": 500,
+      "noise": 500,
+      "portion": 450,
+      "quality": 500,
+      "taste": 400,
+      "vfm": 300,
+      "waiting_time": 500
+    },
+    "legacy_overall_rating": null,
+    "source": {
+      "import": "msg-krok-burgers"
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
+  },
+  {
+    "id": "48f4e65d-738e-5313-b909-14b1a9b1d496",
+    "restaurant_id": "6119d88a-26f1-5cd7-99bd-1dce2bfc6c72",
+    "visited_at": null,
+    "bill_amount_paise": 248900,
+    "people_count": 5,
+    "best_dishes": [],
+    "verdict": "Shit.",
+    "notes": "",
+    "ratings": {
+      "ambience": 0,
+      "comfort": 100,
+      "drinks": 100,
+      "hospitality": -200,
+      "hygiene": null,
+      "location": 300,
+      "noise": 0,
+      "portion": 200,
+      "quality": 100,
+      "taste": 100,
+      "vfm": 100,
+      "waiting_time": 200
+    },
+    "legacy_overall_rating": null,
+    "source": {
+      "import": "msg-levista"
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
+  },
+  {
+    "id": "c4031bdd-2109-5f46-be05-087e36353a53",
+    "restaurant_id": "5dd47c53-fe6b-57ca-b196-cdfcfeb274af",
+    "visited_at": null,
+    "bill_amount_paise": 928900,
+    "people_count": 5,
+    "best_dishes": [
+      "Avo Salad",
+      "Wild Mushroom Risotto",
+      "Cocktails",
+      "Red Thai Curry"
+    ],
+    "verdict": "Absolutely Phenomenal. Everything was perfect. No complaints. Best yet.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 350,
+      "drinks": 400,
+      "hospitality": 425,
+      "hygiene": null,
+      "location": 350,
+      "noise": 400,
+      "portion": 425,
+      "quality": 400,
+      "taste": 400,
+      "vfm": 300,
+      "waiting_time": 400
+    },
+    "legacy_overall_rating": null,
+    "source": {
+      "import": "msg-kico"
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
+  },
+  {
+    "id": "0ac38888-b91c-5428-a72e-48f21736a032",
+    "restaurant_id": "b1c289a6-d9e6-5555-a629-7a0397d90696",
+    "visited_at": null,
+    "bill_amount_paise": 358600,
+    "people_count": 6,
+    "best_dishes": [],
+    "verdict": "Bad food. No after meal satisfaction.",
+    "notes": "",
+    "ratings": {
+      "ambience": 300,
+      "comfort": 200,
+      "drinks": null,
+      "hospitality": 400,
+      "hygiene": null,
+      "location": 400,
+      "noise": 300,
+      "portion": 200,
+      "quality": 200,
+      "taste": 150,
+      "vfm": 100,
+      "waiting_time": 450
+    },
+    "legacy_overall_rating": 2.7,
+    "source": {
+      "import": "msg-cbd"
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
+  },
+  {
+    "id": "7c363fd3-423f-537a-bf56-e423cb998b53",
+    "restaurant_id": "a03dd540-e55f-5356-b874-6e0c5647ae02",
+    "visited_at": null,
+    "bill_amount_paise": 510000,
+    "people_count": 6,
+    "best_dishes": [
+      "Chocolate Cake"
+    ],
+    "verdict": "Really Good cakes and overall a good café. Wayy too expensive for regular visits.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 300,
+      "drinks": 425,
+      "hospitality": 300,
+      "hygiene": null,
+      "location": 400,
+      "noise": 400,
+      "portion": 300,
+      "quality": 500,
+      "taste": 450,
+      "vfm": 200,
+      "waiting_time": 400
+    },
+    "legacy_overall_rating": 3.8,
+    "source": {
+      "import": "msg-lavonne"
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
+  },
+  {
+    "id": "a54dacf1-a1c2-504c-ae06-b69e7d6f8e1e",
+    "restaurant_id": "034f14b5-4405-57c3-a23f-7626cd9ecbf6",
+    "visited_at": null,
+    "bill_amount_paise": 635300,
+    "people_count": 5,
+    "best_dishes": [
+      "Cheese Balls"
+    ],
+    "verdict": "Great ambience, amazing food and portions, should to go for drinks and wine.",
+    "notes": "",
+    "ratings": {
+      "ambience": 450,
+      "comfort": 350,
+      "drinks": 400,
+      "hospitality": 500,
+      "hygiene": null,
+      "location": 400,
+      "noise": 400,
+      "portion": 500,
+      "quality": 450,
+      "taste": 475,
+      "vfm": 300,
+      "waiting_time": 400
+    },
+    "rating_comments": {
+      "drinks": "Insufficient sample size"
+    },
+    "legacy_overall_rating": 4.5,
+    "source": {
+      "import": "msg-boteco"
+    },
+    "created_at": "2026-12-29T13:00:00Z",
+    "updated_at": "2026-12-29T13:00:00Z",
+    "version": 1
   }
 ]

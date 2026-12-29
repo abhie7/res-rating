@@ -197,6 +197,7 @@ struct Line<'a> {
     comment: &'a str,
     /// Marker position on the track in percent, empty for NA.
     x: String,
+    shift: String,
 }
 
 fn line<'a>(name: &'a str, value: Option<f64>, comment: &'a str) -> Line<'a> {
@@ -204,8 +205,9 @@ fn line<'a>(name: &'a str, value: Option<f64>, comment: &'a str) -> Line<'a> {
         name,
         score: value.map_or("NA".into(), |v| score(Some(v))),
         comment,
-        // The marker is a few pixels wide, so stop short of the end.
-        x: value.map_or(String::new(), |v| format!("{:.1}", v / 5.0 * 96.0)),
+        x: value.map_or(String::new(), |v| format!("{:.1}", v.max(0.0) * 20.0)),
+        // Pulls the 6px marker back so that it ends where the track does.
+        shift: format!("{:.1}", value.unwrap_or(0.0).max(0.0) * -1.2),
     }
 }
 
@@ -349,11 +351,15 @@ fn meal<'a>(v: &'a Visit, data: &'a Dataset) -> Meal<'a> {
         ratings: data
             .categories
             .iter()
-            .filter(|c| v.ratings.contains_key(&c.id))
+            .filter(|c| c.enabled || v.ratings.contains_key(&c.id))
             .map(|c| {
                 line(
                     &c.name,
-                    v.ratings[&c.id].map(|h| f64::from(h) / 100.0),
+                    v.ratings
+                        .get(&c.id)
+                        .copied()
+                        .flatten()
+                        .map(|h| f64::from(h) / 100.0),
                     v.rating_comments.get(&c.id).map_or("", String::as_str),
                 )
             })
@@ -418,9 +424,10 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
                 } else {
                     format!("Best dishes: {}", dishes.join(", "))
                 },
-                summary: ["taste", "quality", "portion", "ambience", "vfm"]
+                summary: data
+                    .categories
                     .iter()
-                    .filter_map(|id| data.categories.iter().find(|c| c.id == *id && c.enabled))
+                    .filter(|c| c.enabled)
                     .map(|c| line(&c.name, average(&c.id), ""))
                     .collect(),
                 url: format!("{base}/restaurants/{slug}/"),
@@ -456,7 +463,8 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
 
 /// Ascending, with unknown values lowest.
 fn by_number(a: Option<f64>, b: Option<f64>) -> std::cmp::Ordering {
-    a.unwrap_or(-1.0).total_cmp(&b.unwrap_or(-1.0))
+    let known = |v: Option<f64>| v.unwrap_or(f64::NEG_INFINITY);
+    known(a).total_cmp(&known(b))
 }
 
 /// The top ten places by one measure, leaving out places without it.

@@ -117,8 +117,8 @@ pub fn validate(data: &Dataset) -> Vec<String> {
             if !category_ids.contains(id.as_str()) {
                 fail(format!("unknown rating category \"{id}\""));
             }
-            if score.is_some_and(|s| !(1..=500).contains(&s)) {
-                fail(format!("{id} must be above 0 and at most 5"));
+            if score.is_some_and(|s| !(-500..=500).contains(&s)) {
+                fail(format!("{id} must be from -5 to 5"));
             }
         }
         for id in v.rating_comments.keys() {
@@ -146,7 +146,7 @@ pub(crate) mod tests {
             .collect()
     }
 
-    pub fn visit(scores: &[Option<u16>]) -> Visit {
+    pub fn visit(scores: &[Option<i16>]) -> Visit {
         Visit {
             id: stable_id("visit", "test"),
             restaurant_id: stable_id("restaurant", "test"),
@@ -199,8 +199,8 @@ pub(crate) mod tests {
     fn rejects_each_kind_of_bad_data() {
         type Break = fn(&mut Dataset);
         let breakers: [(&str, Break); 12] = [
-            ("zero score", |d| {
-                d.visits[0].ratings.insert("c00".into(), Some(0));
+            ("score under -5", |d| {
+                d.visits[0].ratings.insert("c00".into(), Some(-501));
             }),
             ("score over 5", |d| {
                 d.visits[0].ratings.insert("c00".into(), Some(501));

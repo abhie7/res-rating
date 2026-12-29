@@ -48,8 +48,8 @@ pub struct Visit {
     pub best_dishes: Vec<String>,
     pub verdict: String,
     pub notes: String,
-    /// Category ID to integer hundredths (375 is 3.75). `None` is NA.
-    pub ratings: BTreeMap<String, Option<u16>>,
+    /// Category ID to integer hundredths (375 is 3.75), -500 to 500. `None` is NA.
+    pub ratings: BTreeMap<String, Option<i16>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub rating_comments: BTreeMap<String, String>,
     /// Overall score typed by hand in an old message. Never recalculated.

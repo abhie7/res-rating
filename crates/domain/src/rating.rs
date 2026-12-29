@@ -1,13 +1,13 @@
 use crate::{Category, Visit};
 
-/// Weighted mean of the scored, enabled categories on a 0 to 5 scale. NA is left out.
+/// Weighted mean of the scored, enabled categories out of 5. NA is left out.
 pub fn calculated_rating(visit: &Visit, categories: &[Category]) -> Option<f64> {
     let (sum, weight) = categories
         .iter()
         .filter(|c| c.enabled)
         .filter_map(|c| Some((c.weight, (*visit.ratings.get(&c.id)?)?)))
-        .fold((0u64, 0u64), |(sum, total), (w, score)| {
-            (sum + u64::from(w) * u64::from(score), total + u64::from(w))
+        .fold((0i64, 0i64), |(sum, total), (w, score)| {
+            (sum + i64::from(w) * i64::from(score), total + i64::from(w))
         });
     (weight > 0).then_some(sum as f64 / (weight as f64 * 100.0))
 }
@@ -67,6 +67,11 @@ mod tests {
         );
         assert_eq!(calculated_rating(&visit(&[None, None]), &c), None);
         assert_eq!(calculated_rating(&visit(&[]), &c), None);
+        // Zero and below are real scores, not NA.
+        assert_eq!(
+            calculated_rating(&visit(&[Some(300), Some(0), Some(-200)]), &c),
+            Some(1.0 / 3.0)
+        );
     }
 
     #[test]

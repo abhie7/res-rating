@@ -99,5 +99,112 @@
     ],
     "external_place_id": "osm:N660666066",
     "created_at": "2026-12-29T12:00:00Z"
+  },
+  {
+    "id": "9732e4de-96fb-5405-a026-d2c52b49a362",
+    "name": "Yak Kitchen",
+    "address": "3rd Floor, Sunshine Plaza, 28 Rest House Road, off Brigade Road, Ashok Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9738424,
+    "longitude": 77.6068454,
+    "cuisine": [
+      "Tibetan",
+      "Asian"
+    ],
+    "external_place_id": "osm:N9144230968",
+    "created_at": "2026-12-29T13:00:00Z"
+  },
+  {
+    "id": "9c13542f-0c8c-5aa1-8584-58d206d87b47",
+    "name": "Krok Burgers",
+    "address": "Forum Rex Walk, 202 Brigade Road, Ashok Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9728006,
+    "longitude": 77.6067987,
+    "cuisine": [
+      "American",
+      "Hamburger"
+    ],
+    "external_place_id": "osm:N12949903692",
+    "created_at": "2026-12-29T13:00:00Z"
+  },
+  {
+    "id": "6119d88a-26f1-5cd7-99bd-1dce2bfc6c72",
+    "name": "Levista Gourmet Studio",
+    "address": "Church Street, Ashok Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9747702,
+    "longitude": 77.6064154,
+    "cuisine": [
+      "Cafe",
+      "Italian",
+      "Continental"
+    ],
+    "external_place_id": "osm:N12492736881",
+    "created_at": "2026-12-29T13:00:00Z"
+  },
+  {
+    "id": "5dd47c53-fe6b-57ca-b196-cdfcfeb274af",
+    "name": "KICO Coffee and Bar",
+    "address": "Marks Square, St Mark's Road, Ashok Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.973308,
+    "longitude": 77.6018138,
+    "cuisine": [
+      "Everything",
+      "Bar"
+    ],
+    "external_place_id": "osm:N13468335074",
+    "created_at": "2026-12-29T13:00:00Z"
+  },
+  {
+    "id": "b1c289a6-d9e6-5555-a629-7a0397d90696",
+    "name": "CBD",
+    "address": "3 Church Street, Ashok Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9742211,
+    "longitude": 77.60671,
+    "cuisine": [
+      "Everything",
+      "Bar"
+    ],
+    "external_place_id": "osm:N9144230969",
+    "created_at": "2026-12-29T13:00:00Z"
+  },
+  {
+    "id": "a03dd540-e55f-5356-b874-6e0c5647ae02",
+    "name": "Lavonne Cafe",
+    "address": "Samrah Plaza, 4/2 St Mark's Road, near Lavelle Road, Ashok Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9695074,
+    "longitude": 77.6003515,
+    "cuisine": [
+      "Bakery",
+      "Cafe"
+    ],
+    "external_place_id": "osm:N9532858994",
+    "created_at": "2026-12-29T13:00:00Z"
+  },
+  {
+    "id": "034f14b5-4405-57c3-a23f-7626cd9ecbf6",
+    "name": "Boteco Restaurante Brasileiro",
+    "address": "Unit 6, IndiQube Symphony, MG Road, Ashok Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.97338,
+    "longitude": 77.6143819,
+    "cuisine": [
+      "Brazilian",
+      "Wine",
+      "Drinks"
+    ],
+    "external_place_id": "osm:N9738067183",
+    "created_at": "2026-12-29T13:00:00Z"
   }
 ]

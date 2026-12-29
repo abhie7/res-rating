@@ -83,23 +83,24 @@ fn people(s: &str) -> Result<u32> {
 }
 
 /// "3.75" to 375. NA to `None`.
-fn score(s: &str) -> Result<Option<u16>> {
+fn score(s: &str) -> Result<Option<i16>> {
     if s.eq_ignore_ascii_case("na") {
         return Ok(None);
     }
     // Same shape as an amount of money: whole units and up to two decimals.
-    paise(s)
+    let (sign, digits) = s.strip_prefix('-').map_or((1, s), |rest| (-1, rest));
+    paise(digits)
         .ok()
-        .and_then(|v| u16::try_from(v).ok())
-        .filter(|v| (1..=500).contains(v) && s.as_bytes()[0].is_ascii_digit())
-        .map(Some)
+        .and_then(|v| i16::try_from(v).ok())
+        .filter(|v| *v <= 500 && digits.as_bytes()[0].is_ascii_digit())
+        .map(|v| Some(sign * v))
         .ok_or_else(|| {
-            format!("\"{s}\" is not a rating. Use a number up to 5, such as 3.75, or NA.")
+            format!("\"{s}\" is not a rating. Use a number from -5 to 5, such as 3.75, or NA.")
         })
 }
 
 /// Reads the `rating:CATEGORY` fields. A blank one is NA.
-fn ratings(f: &Form, data: &Dataset) -> Result<Vec<(String, Option<u16>)>> {
+fn ratings(f: &Form, data: &Dataset) -> Result<Vec<(String, Option<i16>)>> {
     data.categories
         .iter()
         .filter(|c| c.enabled)
@@ -393,9 +394,19 @@ mod tests {
             &mut d,
             "add-visit",
             &NEW,
-            &[("id", OTHER), ("restaurant", "kopitiam lah")],
+            &[
+                ("id", OTHER),
+                ("restaurant", "kopitiam lah"),
+                ("rating:taste", "-2"),
+                ("rating:hygiene", "0"),
+            ],
         )
         .unwrap();
+        let v = &d.visits[1];
+        assert_eq!(
+            (v.ratings["taste"], v.ratings["hygiene"]),
+            (Some(-200), Some(0))
+        );
         let id = d.restaurants[0].id.to_string();
         let third = "32501344-997c-52ec-b686-f1090e4c8deb";
         let photo = ("photo", "a1.jpg");
@@ -476,7 +487,8 @@ mod tests {
             ("bill", "1.234", "is not an amount"),
             ("bill", "99999999999999999999", "is not an amount"),
             ("people", "0", "is not a number of people"),
-            ("rating:taste", "0", "is not a rating"),
+            ("rating:taste", "-5.1", "is not a rating"),
+            ("rating:taste", "--1", "is not a rating"),
             ("rating:taste", "5.1", "is not a rating"),
             ("rating:taste", "₹4", "is not a rating"),
             ("rating:taste", "4.555", "is not a rating"),
