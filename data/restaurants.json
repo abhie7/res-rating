@@ -569,22 +569,22 @@
     "verdict": "Really Good cakes and overall a good café. Wayy too expensive for regular visits.",
     "notes": "",
     "ratings": {
-      "ambience": 400,
+      "ambience": 350,
       "comfort": 300,
       "drinks": 425,
       "hospitality": 300,
-      "hygiene": null,
+      "hygiene": 400,
       "location": 400,
       "noise": 400,
       "portion": 300,
-      "quality": 500,
-      "taste": 450,
+      "quality": 400,
+      "taste": 400,
       "vfm": 200,
-      "waiting_time": 400
+      "waiting_time": 350
     },
     "created_at": "2026-12-29T13:00:00Z",
-    "updated_at": "2026-12-29T13:00:00Z",
-    "version": 1
+    "updated_at": "2026-12-29T11:33:02.307Z",
+    "version": 2
   },
   {
     "id": "034f14b5-4405-57c3-a23f-7626cd9ecbf6",
