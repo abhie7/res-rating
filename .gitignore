@@ -1,0 +1,6 @@
+/target/
+/dist/
+/.tools/
+# Source messages and unapproved imports are private. Only data/ is public.
+/seeds/
+.DS_Store
