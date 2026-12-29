@@ -704,5 +704,57 @@
     "created_at": "2026-12-29T11:54:03.703Z",
     "updated_at": "2026-12-29T11:54:03.703Z",
     "version": 1
+  },
+  {
+    "id": "565c824e-c579-49ad-864f-52e296bbbf73",
+    "name": "The Only Place",
+    "address": "13 Museum Road, Ashokanagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9715481,
+    "longitude": 77.613247,
+    "cuisine": [
+      "American",
+      "Barbecue",
+      "Steakhouse"
+    ],
+    "external_place_id": "osm:N595411386",
+    "images": [
+      "fcc1c9c3-4d4d-421a-a080-c88dd515beec.jpg",
+      "0e272ab4-286d-42d5-823c-e065b007fd4b.jpg",
+      "8373815c-e1ef-4628-a76a-a61e826af0a8.jpg",
+      "61298487-eea4-4c1b-b316-ad4ba490cdf9.jpg",
+      "ba31cee0-229e-44eb-948d-132b04d9badf.jpg",
+      "e76d0304-b39e-4bf7-969e-446f4c09ba44.jpg",
+      "67f8555c-6007-4e73-8db3-c3cf60916280.jpg",
+      "6d17cc10-68f3-4e8d-a792-fccdf4cb48ab.jpg"
+    ],
+    "visited_at": "2026-11-09",
+    "bill_amount_paise": 185000,
+    "people_count": 2,
+    "best_dishes": [
+      "Apple Pie",
+      "Tenderloin",
+      "Filet Mignon"
+    ],
+    "verdict": "Everything is so good. Hospitality, Food, Desserts. Amazing experience.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 400,
+      "drinks": 350,
+      "hospitality": 450,
+      "hygiene": 400,
+      "location": 400,
+      "noise": 400,
+      "portion": 450,
+      "quality": 450,
+      "taste": 500,
+      "vfm": 450,
+      "waiting_time": 400
+    },
+    "created_at": "2026-12-29T12:03:31.186Z",
+    "updated_at": "2026-12-29T12:03:31.186Z",
+    "version": 1
   }
 ]
