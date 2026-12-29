@@ -1,0 +1,73 @@
+name: Edit visit
+description: Change a recorded meal
+title: "Edit visit: "
+labels: [edit-visit]
+body:
+  - type: markdown
+    attributes:
+      value: "Only the owner's submissions are processed. Leave a field blank to keep it, or enter - to clear it."
+  - type: input
+    id: visit_id
+    attributes:
+      label: Visit ID
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version you are editing, shown on the visit page
+    validations:
+      required: true
+  - type: input
+    id: visited_at
+    attributes:
+      label: Visit date
+      description: YYYY-MM-DD
+    validations:
+      required: false
+  - type: input
+    id: bill
+    attributes:
+      label: Total bill
+      description: Rupees
+    validations:
+      required: false
+  - type: input
+    id: people
+    attributes:
+      label: Number of people
+    validations:
+      required: false
+  - type: textarea
+    id: ratings
+    attributes:
+      label: Ratings
+      description: Only the ratings to change, one per line
+    validations:
+      required: false
+  - type: textarea
+    id: best_dishes
+    attributes:
+      label: Best dishes
+      description: One per line
+    validations:
+      required: false
+  - type: textarea
+    id: verdict
+    attributes:
+      label: Verdict
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+    validations:
+      required: false
+  - type: input
+    id: reason
+    attributes:
+      label: Reason
+    validations:
+      required: false

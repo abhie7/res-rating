@@ -1,0 +1,54 @@
+name: Add restaurant
+description: Add a restaurant to the journal
+title: "Add restaurant: "
+labels: [add-restaurant]
+body:
+  - type: markdown
+    attributes:
+      value: "Only the owner's submissions are processed. Everything here is public."
+  - type: input
+    id: name
+    attributes:
+      label: Name
+    validations:
+      required: true
+  - type: input
+    id: address
+    attributes:
+      label: Address
+      description: Street and area
+    validations:
+      required: true
+  - type: input
+    id: city
+    attributes:
+      label: City
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: Country
+    validations:
+      required: true
+  - type: input
+    id: cuisine
+    attributes:
+      label: Cuisine
+      description: Separate with commas
+    validations:
+      required: false
+  - type: input
+    id: coordinates
+    attributes:
+      label: Coordinates
+      description: Latitude, longitude
+    validations:
+      required: false
+  - type: input
+    id: place_id
+    attributes:
+      label: Place ID
+      description: Filled in by autocomplete
+    validations:
+      required: false

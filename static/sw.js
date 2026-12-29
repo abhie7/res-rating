@@ -1,0 +1,51 @@
+// Generated from static/sw.js. The whole journal is saved for offline reading.
+// ponytail: caches every page up front. Past a few hundred visits, cache pages as they are read.
+const CACHE = 'food-journal-__VERSION__';
+const FILES = ["__FILES__"];
+const ASSETS = '__BASE__/assets/';
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      // Hashed assets may come from the HTTP cache. Pages must be fresh.
+      .then((cache) =>
+        cache.addAll(FILES.map((url) => (url.startsWith(ASSETS) ? url : new Request(url, { cache: 'reload' })))),
+      )
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => k.startsWith('food-journal-') && k !== CACHE).map((k) => caches.delete(k)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
+
+  if (url.pathname.startsWith(ASSETS)) {
+    event.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));
+  } else if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(
+        async () =>
+          (await caches.match(request, { ignoreSearch: true })) ??
+          (await caches.match('__BASE__/404.html')) ??
+          Response.error(),
+      ),
+    );
+  } else {
+    event.respondWith(fetch(request).catch(async () => (await caches.match(request)) ?? Response.error()));
+  }
+});

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Food Journal{% endblock %}
+{% block header %}
+<h1 class="font-display text-5xl font-bold tracking-tight sm:text-6xl">Food Journal</h1>
+<p class="mt-2 max-w-[60ch] text-lg text-band-soft text-pretty">{{ restaurants }} and {{ visits }} so far{% if !top.is_empty() %}, rated {{ average }} out of 5 on average{% endif %}.</p>
+<form action="{{ s.base }}/restaurants/" role="search" class="mt-6 flex max-w-xl gap-2">
+<label class="sr-only" for="q">Search restaurants, dishes and verdicts</label>
+<input id="q" name="q" type="search" placeholder="Restaurant, dish or cuisine" class="min-w-0 flex-1 rounded-md bg-field px-4 py-3 text-ink placeholder:text-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turmeric">
+<button class="rounded-md bg-turmeric px-5 py-3 font-semibold text-black hover:brightness-110 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turmeric">Search</button>
+</form>
+{% endblock %}
+{% block content %}
+{% if top.is_empty() && recent.is_empty() %}
+<p class="text-lg">No visits yet. The first review will appear here.</p>
+{% else %}
+<div class="grid gap-12 md:grid-cols-[3fr_2fr]">
+<section>
+<h2 class="mb-2 font-display text-3xl font-bold">Latest verdicts</h2>
+<ul class="divide-y divide-line">
+{% for m in recent %}
+<li class="py-4">
+<a class="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-leaf" href="{{ m.url }}">
+<span class="block text-xl leading-snug text-pretty group-hover:underline underline-offset-4">{{ m.v.verdict }}</span>
+<span class="mt-1 block text-soft">{{ m.name }} · {{ m.out_of_five() }} · {{ m.date }}</span>
+</a>
+</li>
+{% endfor %}
+</ul>
+</section>
+<section>
+<h2 class="mb-2 font-display text-3xl font-bold">Highest rated</h2>
+<ol>
+{% for p in top %}{% let value = p.score.as_str() %}
+<li>{% include "row.html" %}<span class="block text-soft">{{ p.location }}</span></a></li>
+{% endfor %}
+</ol>
+<a class="mt-2 inline-block py-2 font-medium text-leaf underline underline-offset-4" href="{{ s.base }}/restaurants/">See all restaurants</a>
+</section>
+</div>
+{% endif %}
+{% endblock %}

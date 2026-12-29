@@ -1,0 +1,12 @@
+[package]
+name = "site"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+askama = "0.16"
+domain = { path = "../domain" }
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true

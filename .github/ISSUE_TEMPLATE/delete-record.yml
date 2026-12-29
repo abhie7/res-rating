@@ -1,0 +1,27 @@
+name: Delete record
+description: Remove a visit or an empty restaurant
+title: "Delete record: "
+labels: [delete-record]
+body:
+  - type: markdown
+    attributes:
+      value: "Only the owner's submissions are processed. Everything here is public."
+  - type: input
+    id: record_id
+    attributes:
+      label: Record ID
+    validations:
+      required: true
+  - type: input
+    id: record_type
+    attributes:
+      label: Record type
+      description: visit or restaurant
+    validations:
+      required: true
+  - type: input
+    id: reason
+    attributes:
+      label: Reason
+    validations:
+      required: true

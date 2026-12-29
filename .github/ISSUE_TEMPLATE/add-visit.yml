@@ -1,0 +1,61 @@
+name: Add visit
+description: Record a meal
+title: "Add visit: "
+labels: [add-visit]
+body:
+  - type: markdown
+    attributes:
+      value: "Only the owner's submissions are processed. Everything here is public."
+  - type: input
+    id: restaurant
+    attributes:
+      label: Restaurant
+      description: Exact name or restaurant ID
+    validations:
+      required: true
+  - type: input
+    id: visited_at
+    attributes:
+      label: Visit date
+      description: YYYY-MM-DD
+    validations:
+      required: false
+  - type: input
+    id: bill
+    attributes:
+      label: Total bill
+      description: Rupees, such as 3166 or 3,166.50
+    validations:
+      required: false
+  - type: input
+    id: people
+    attributes:
+      label: Number of people
+    validations:
+      required: false
+  - type: textarea
+    id: ratings
+    attributes:
+      label: Ratings
+      description: One per line, such as taste 4.5 written with a colon between. Use NA if it does not apply.
+    validations:
+      required: true
+  - type: textarea
+    id: best_dishes
+    attributes:
+      label: Best dishes
+      description: One per line
+    validations:
+      required: false
+  - type: textarea
+    id: verdict
+    attributes:
+      label: Verdict
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+    validations:
+      required: false
