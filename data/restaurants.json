@@ -514,6 +514,15 @@
       "Pub"
     ],
     "external_place_id": "osm:N9144230969",
+    "images": [
+      "dfe6a16e-d160-4f4a-ac77-2ab457020fce.jpg",
+      "fd4b6c83-5408-4701-ba69-b19b9827c065.jpg",
+      "7541dbb8-db88-4c60-ae9c-412ba34e0976.jpg",
+      "29319a0d-aacf-4a0c-b881-2ff9004242cb.jpg",
+      "9c82642e-803c-4ff0-be6d-f34bbc85c6c1.jpg",
+      "ea5df3df-2bcb-4482-bfe7-439723f589fa.jpg",
+      "aeafc718-9bf6-46a8-a21c-10060c760446.jpg"
+    ],
     "visited_at": null,
     "bill_amount_paise": 358600,
     "people_count": 6,
@@ -535,8 +544,8 @@
       "waiting_time": 450
     },
     "created_at": "2026-12-29T13:00:00Z",
-    "updated_at": "2026-12-29T11:28:34.760Z",
-    "version": 2
+    "updated_at": "2026-12-29T11:31:12.879Z",
+    "version": 3
   },
   {
     "id": "a03dd540-e55f-5356-b874-6e0c5647ae02",
