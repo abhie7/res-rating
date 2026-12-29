@@ -550,14 +550,11 @@ function setUpCuisines() {
   const search = box.querySelector('[data-search]');
   const options = box.querySelector('[data-options]');
   const used = usedCuisines();
-  const groups = [
-    ['In the journal', used],
-    ...JSON.parse(document.getElementById('cuisines').textContent).map(([group, names]) => [
-      group,
-      names.filter((n) => !used.some((u) => fold(u) === fold(n))),
-    ]),
-  ];
-  const all = groups.flatMap(([, names]) => names);
+  const listed = JSON.parse(document.getElementById('cuisines').textContent);
+  const isListed = (name) => listed.some(([, names]) => names.some((n) => fold(n) === fold(name)));
+  const groups = [['Added by you', used.filter((n) => !isListed(n))], ...listed];
+  // The journal's own spelling comes first.
+  const all = [...used, ...groups.flatMap(([, names]) => names)];
   const chosen = () => field.value.split(',').map((c) => c.trim()).filter(Boolean);
   const isChosen = (name) => chosen().some((c) => fold(c) === fold(name));
   options.id = `${op}-cuisines`;
@@ -621,7 +618,8 @@ function setUpCuisines() {
       row.textContent = label ?? name;
       return row;
     };
-    const drawn = groups.flatMap(([group, names]) => {
+    // The ones in use are a shortcut at the top. A search lists each cuisine once, in its group.
+    const drawn = (text ? groups : [['In the journal', used], ...groups]).flatMap(([group, names]) => {
       const found = names.filter((n) => ` ${fold(n)}`.includes(` ${text}`) || fold(group).startsWith(text));
       if (!found.length) return [];
       const part = document.createElement('div');
@@ -641,7 +639,7 @@ function setUpCuisines() {
     options.classList.remove('hidden');
     search.ariaExpanded = 'true';
     // Enter picks the exact match, else the first one. “Add” comes last.
-    if (text) highlight(Math.max(0, rows().findIndex((r) => r.dataset.name === exact)));
+    if (text) highlight(Math.max(0, rows().findIndex((r) => fold(r.dataset.name) === fold(exact ?? ''))));
     else {
       highlight(null);
       options.scrollTop = scroll;
