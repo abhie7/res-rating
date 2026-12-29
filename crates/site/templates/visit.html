@@ -17,9 +17,10 @@
 <h2 class="mb-3 font-display text-3xl font-bold">Ratings</h2>
 <dl class="space-y-2 text-lg">
 {% for l in m.ratings %}
-<div>
-<div class="flex items-baseline gap-2"><dt>{{ l.name }}</dt><span aria-hidden="true" class="flex-1 border-b-2 border-dotted border-line"></span><dd class="font-semibold tabular-nums{% if l.score == "NA" %} text-soft{% endif %}">{{ l.score }}</dd></div>
-{% if !l.comment.is_empty() %}<dd class="text-base text-soft">{{ l.comment }}</dd>{% endif %}
+<div class="flex flex-wrap items-baseline gap-x-2">
+<dt class="flex flex-1 items-baseline gap-2 after:flex-1 after:border-b-2 after:border-dotted after:border-line">{{ l.name }}</dt>
+<dd class="font-semibold tabular-nums{% if l.score == "NA" %} text-soft{% endif %}">{{ l.score }}</dd>
+{% if !l.comment.is_empty() %}<dd class="basis-full text-base text-soft">{{ l.comment }}</dd>{% endif %}
 </div>
 {% endfor %}
 </dl>
