@@ -647,5 +647,59 @@
     "created_at": "2026-12-29T13:00:00Z",
     "updated_at": "2026-12-29T11:12:49.162Z",
     "version": 5
+  },
+  {
+    "id": "14464e72-0b74-4506-9d5c-4da4b360373e",
+    "name": "Blue Tokai",
+    "address": "24 Indiranagar Double Road, Domluru",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9672955,
+    "longitude": 77.6367143,
+    "cuisine": [
+      "Cafe",
+      "Bakery",
+      "Coffee",
+      "Brunch"
+    ],
+    "external_place_id": "osm:N11564661260",
+    "images": [
+      "e43fc804-9279-4e36-9ae2-ac32ed209a88.jpg",
+      "af4ea945-14e9-4de4-a093-2190caaf2b3e.jpg",
+      "98e708ab-940b-4c70-9853-fbc71d52e9f0.jpg",
+      "6323a7e5-52cc-4562-9fb8-a4eb5496654a.jpg",
+      "f91aca39-8940-4e14-81b1-61566fe12121.jpg",
+      "cd67b023-9a51-4cfa-a2d2-5e42d28b5e53.jpg",
+      "7490597b-b32b-4ef3-aa95-1b689b5471d0.jpg",
+      "e1a41d66-a98f-4ed1-9b39-1420010a2ede.jpg",
+      "9209ee03-823f-4d64-aa3f-0b9030d0ec2b.jpg",
+      "eb2f7dd0-9d0b-4f6b-bb29-60eba2afc847.jpg"
+    ],
+    "visited_at": "2026-12-29",
+    "bill_amount_paise": 145300,
+    "people_count": 2,
+    "best_dishes": [
+      "Dirty Matcha",
+      "Vienna Coffee"
+    ],
+    "verdict": "Amazing coffee and matcha. Food is okayish.",
+    "notes": "",
+    "ratings": {
+      "ambience": 375,
+      "comfort": 250,
+      "drinks": 450,
+      "hospitality": 300,
+      "hygiene": 300,
+      "location": 400,
+      "noise": 250,
+      "portion": 375,
+      "quality": 400,
+      "taste": 350,
+      "vfm": 375,
+      "waiting_time": 300
+    },
+    "created_at": "2026-12-29T11:54:03.703Z",
+    "updated_at": "2026-12-29T11:54:03.703Z",
+    "version": 1
   }
 ]
