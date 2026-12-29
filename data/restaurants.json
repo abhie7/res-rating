@@ -879,6 +879,14 @@
       "Ramen"
     ],
     "external_place_id": "osm:N9924452291",
+    "images": [
+      "c7b64f66-56ca-460d-b013-745701a977c6.jpg",
+      "39f8676b-d504-47cc-9ffe-9e155a18a4ee.jpg",
+      "e3c09107-7f20-44a3-a5b7-1aebfc82ade3.jpg",
+      "afdc3fee-6b68-4095-8436-8c26126ef1e1.jpg",
+      "4ad171b6-cb44-4afa-b1fe-83cf492b8799.jpg",
+      "f536e490-fdc6-477f-b6fb-0164ec9729fc.jpg"
+    ],
     "visited_at": "2026-12-29",
     "bill_amount_paise": 362300,
     "people_count": 2,
@@ -903,7 +911,7 @@
       "waiting_time": 400
     },
     "created_at": "2026-12-29T16:14:25.775Z",
-    "updated_at": "2026-12-29T16:14:25.775Z",
-    "version": 1
+    "updated_at": "2026-12-29T16:15:19.850Z",
+    "version": 2
   }
 ]
