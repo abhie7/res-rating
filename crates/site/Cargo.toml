@@ -7,6 +7,7 @@ publish.workspace = true
 [dependencies]
 askama = "0.16"
 domain = { path = "../domain" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 serde.workspace = true
 serde_json.workspace = true
 uuid.workspace = true

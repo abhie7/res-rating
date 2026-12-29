@@ -1,41 +1,74 @@
 {% extends "base.html" %}
 {% block title %}Food Journal{% endblock %}
-{% block header %}
-<h1 class="font-display text-5xl font-bold tracking-tight sm:text-6xl">Food Journal</h1>
-<p class="mt-2 max-w-[60ch] text-lg text-band-soft text-pretty">{{ restaurants }} and {{ visits }} so far{% if !top.is_empty() %}, rated {{ average }} out of 5 on average{% endif %}.</p>
-<form action="{{ s.base }}/restaurants/" role="search" class="mt-6 flex max-w-xl gap-2">
-<label class="sr-only" for="q">Search restaurants, dishes and verdicts</label>
-<input id="q" name="q" type="search" placeholder="Restaurant, dish or cuisine" class="min-w-0 flex-1 rounded-md bg-field px-4 py-3 text-ink placeholder:text-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turmeric">
-<button class="rounded-md bg-turmeric px-5 py-3 font-semibold text-black hover:brightness-110 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turmeric">Search</button>
-</form>
-{% endblock %}
+{% block head %}<script type="module" src="{{ s.directory_js }}" data-search="{{ s.search_json }}"></script>{% endblock %}
 {% block content %}
-{% if top.is_empty() && recent.is_empty() %}
-<p class="text-lg">No visits yet. The first review will appear here.</p>
-{% else %}
-<div class="grid gap-12 md:grid-cols-[3fr_2fr]">
-<section>
-<h2 class="mb-2 font-display text-3xl font-bold">Latest verdicts</h2>
-<ul class="divide-y divide-line">
-{% for m in recent %}
-<li class="py-4">
-<a class="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-leaf" href="{{ m.url }}">
-<span class="block text-xl leading-snug text-pretty group-hover:underline underline-offset-4">{{ m.v.verdict }}</span>
-<span class="mt-1 block text-soft">{{ m.name }} · {{ m.out_of_five() }} · {{ m.date }}</span>
-</a>
-</li>
+{% let field = "mt-1 block w-full min-w-0 rounded-lg border border-edge bg-raised px-3 py-2.5 text-base text-white placeholder:text-dim focus-visible:outline-2 focus-visible:outline-lemon" %}
+{% let pill = "block cursor-pointer rounded-full px-4 py-2 font-medium whitespace-nowrap text-dim hover:text-white peer-checked:bg-white peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-lemon" %}
+<header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+<h1 class="text-5xl leading-none font-medium tracking-tight sm:text-7xl">Food Journal</h1>
+<p class="text-dim">{{ restaurants }}, {{ visits }}{% if has_average %}, {{ average }} on average{% endif %}</p>
+</header>
+<form id="filters" role="search" class="mt-8">
+<div class="flex gap-2">
+<label class="min-w-0 flex-1"><span class="sr-only">Search restaurants, dishes and areas</span>
+<input class="block w-full rounded-full border border-edge bg-raised px-5 py-3 text-base placeholder:text-dim focus-visible:outline-2 focus-visible:outline-lemon" type="search" name="q" placeholder="Search" autocomplete="off"></label>
+<label class="w-44 shrink-0 sm:w-56"><span class="sr-only">Sort by</span>
+<select class="block h-full w-full rounded-full border border-edge bg-raised px-4 text-base focus-visible:outline-2 focus-visible:outline-lemon" name="sort">
+<option value="rating-desc">Highest rated</option>
+<option value="rating-asc">Lowest rated</option>
+<option value="last-desc">Recently visited</option>
+<option value="visits-desc">Most visited</option>
+<option value="price-asc">Lowest cost</option>
+<option value="price-desc">Highest cost</option>
+<option value="vfm-desc">Best value for money</option>
+</select></label>
+</div>
+<fieldset class="relative -mx-4 min-w-0 mt-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+<legend class="sr-only">Cuisine</legend>
+<div class="flex">
+<label><input class="peer sr-only" type="radio" name="cuisine" value="" checked><span class="{{ pill }}">All</span></label>
+{% for c in cuisines %}<label><input class="peer sr-only" type="radio" name="cuisine" value="{{ c }}"><span class="{{ pill }}">{{ c }}</span></label>
+{% endfor %}
+</div>
+</fieldset>
+<details id="more" class="mt-2">
+<summary class="w-fit cursor-pointer rounded-md py-2 font-medium text-dim hover:text-white focus-visible:outline-2 focus-visible:outline-lemon">More filters <span id="active"></span></summary>
+<div class="grid grid-cols-2 gap-4 pt-2 pb-4 md:grid-cols-4">
+<label class="block text-sm text-dim">City
+<select class="{{ field }}" name="city"><option value="">Any</option>{% for c in cities %}<option>{{ c }}</option>{% endfor %}</select></label>
+<label class="block text-sm text-dim">Most per person (₹)
+<input class="{{ field }}" type="number" name="price" min="0" step="1" inputmode="numeric"></label>
+<label class="block text-sm text-dim">Minimum rating
+<input class="{{ field }}" type="number" name="min" min="0" max="5" step="0.01" inputmode="decimal"></label>
+<label class="block text-sm text-dim">Maximum rating
+<input class="{{ field }}" type="number" name="max" min="0" max="5" step="0.01" inputmode="decimal"></label>
+<label class="block text-sm text-dim">Minimum hygiene
+<input class="{{ field }}" type="number" name="hygiene" min="0" max="5" step="0.01" inputmode="decimal"></label>
+<label class="block text-sm text-dim">Minimum value for money
+<input class="{{ field }}" type="number" name="vfm" min="0" max="5" step="0.01" inputmode="decimal"></label>
+<label class="block text-sm text-dim">Visited since
+<input class="{{ field }}" type="date" name="since"></label>
+<label class="flex items-center gap-3 self-end py-3"><input class="size-5" type="checkbox" name="dishes" value="1">Has a best dish</label>
+<button type="reset" class="col-span-2 rounded-full border border-edge px-4 py-2.5 font-medium hover:border-white focus-visible:outline-2 focus-visible:outline-lemon md:col-span-1">Clear filters</button>
+</div>
+</details>
+</form>
+<p id="count" role="status" class="sr-only">{{ places.len() }} shown</p>
+<ul id="list" class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+{% for p in places %}
+<li class="grid" data-id="{{ p.r.id }}" data-rating="{{ p.num(p.rating) }}" data-price="{{ p.num(p.per_person) }}" data-visits="{{ p.visits.len() }}" data-last="{{ p.last }}" data-hygiene="{{ p.num(p.hygiene) }}" data-vfm="{{ p.num(p.vfm) }}" data-dishes="{{ p.dishes.len() }}" data-city="{{ p.r.city }}" data-cuisine="{{ p.r.cuisine.join("|") }}">
+<a href="{{ p.url }}" class="group flex flex-col rounded-2xl bg-card p-2.5 pb-4 text-black transition-transform duration-200 ease-out hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-lemon motion-reduce:transition-none">
+{% include "panel.html" %}
+<div class="mt-3 flex items-start justify-between gap-3 px-1 text-[1.7rem] leading-[1.05] font-medium tracking-tight">
+<h2 class="min-w-0 break-words text-balance group-hover:underline decoration-2 underline-offset-4">{{ p.r.name }}</h2>
+{% if p.rating.is_some() %}<p class="shrink-0"><span class="sr-only">Rated </span>{{ p.score }}</p>{% endif %}
+</div>
+<p class="mt-1.5 px-1 text-sm text-faint">{{ p.location }}{% if !p.cuisine.is_empty() %}<br>{{ p.cuisine }}{% endif %}</p>
+{% if p.rating.is_some() %}
+<dl class="mt-4 space-y-1 px-1">{% for l in p.summary %}{% include "score.html" %}{% endfor %}</dl>
+{% else %}<p class="mt-4 px-1 font-mono text-xs uppercase">Not rated yet</p>{% endif %}
+</a></li>
 {% endfor %}
 </ul>
-</section>
-<section>
-<h2 class="mb-2 font-display text-3xl font-bold">Highest rated</h2>
-<ol>
-{% for p in top %}{% let value = p.score.as_str() %}
-<li>{% include "row.html" %}<span class="block text-soft">{{ p.location }}</span></a></li>
-{% endfor %}
-</ol>
-<a class="mt-2 inline-block py-2 font-medium text-leaf underline underline-offset-4" href="{{ s.base }}/restaurants/">See all restaurants</a>
-</section>
-</div>
-{% endif %}
+<p id="empty" class="hidden py-10 text-2xl">Nothing matches. Try fewer words or clear the filters.</p>
 {% endblock %}

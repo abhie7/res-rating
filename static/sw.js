@@ -35,7 +35,18 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== location.origin) return;
 
   if (url.pathname.startsWith(ASSETS)) {
-    event.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));
+    // Photos are not in FILES. Keep each one the first time it is seen.
+    event.respondWith(
+      caches.match(request).then(async (hit) => {
+        if (hit) return hit;
+        const response = await fetch(request);
+        if (response.ok) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
+        }
+        return response;
+      }),
+    );
   } else if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(

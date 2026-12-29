@@ -1,11 +1,11 @@
 name: Add visit
-description: Record a meal
+description: Rate a meal, at a new or existing restaurant
 title: "Add visit: "
 labels: [add-visit]
 body:
   - type: markdown
     attributes:
-      value: "Only the owner's submissions are processed. Everything here is public."
+      value: "Only submissions from the repository owner's account are processed. Everything here is public. Address to Place ID are only needed for a new restaurant."
   - type: input
     id: restaurant
     attributes:
@@ -13,6 +13,45 @@ body:
       description: Exact name or restaurant ID
     validations:
       required: true
+  - type: input
+    id: address
+    attributes:
+      label: Address
+    validations:
+      required: false
+  - type: input
+    id: city
+    attributes:
+      label: City
+    validations:
+      required: false
+  - type: input
+    id: country
+    attributes:
+      label: Country
+    validations:
+      required: false
+  - type: input
+    id: cuisine
+    attributes:
+      label: Cuisine
+      description: Separate with commas
+    validations:
+      required: false
+  - type: input
+    id: coordinates
+    attributes:
+      label: Coordinates
+      description: Latitude, longitude
+    validations:
+      required: false
+  - type: input
+    id: place_id
+    attributes:
+      label: Place ID
+      description: Filled in by the place lookup
+    validations:
+      required: false
   - type: input
     id: visited_at
     attributes:
@@ -37,7 +76,7 @@ body:
     id: ratings
     attributes:
       label: Ratings
-      description: One per line, such as taste 4.5 written with a colon between. Use NA if it does not apply.
+      description: One per line, such as taste 3.75 with a colon between. Use NA if it does not apply.
     validations:
       required: true
   - type: textarea
@@ -57,5 +96,12 @@ body:
     id: notes
     attributes:
       label: Notes
+    validations:
+      required: false
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo
+      description: Drop or paste one photo here. JPEG, PNG or WebP.
     validations:
       required: false

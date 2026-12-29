@@ -1,0 +1,72 @@
+name: Edit restaurant
+description: Change a restaurant or its photo
+title: "Edit restaurant: "
+labels: [edit-restaurant]
+body:
+  - type: markdown
+    attributes:
+      value: "Only submissions from the repository owner's account are processed. Leave a field blank to keep it, or enter - to clear it."
+  - type: input
+    id: restaurant_id
+    attributes:
+      label: Restaurant ID
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name
+    validations:
+      required: false
+  - type: input
+    id: address
+    attributes:
+      label: Address
+    validations:
+      required: false
+  - type: input
+    id: city
+    attributes:
+      label: City
+    validations:
+      required: false
+  - type: input
+    id: country
+    attributes:
+      label: Country
+    validations:
+      required: false
+  - type: input
+    id: cuisine
+    attributes:
+      label: Cuisine
+      description: Separate with commas
+    validations:
+      required: false
+  - type: input
+    id: coordinates
+    attributes:
+      label: Coordinates
+      description: Latitude, longitude
+    validations:
+      required: false
+  - type: input
+    id: place_id
+    attributes:
+      label: Place ID
+      description: Filled in by the place lookup
+    validations:
+      required: false
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo
+      description: Drop or paste one photo here. JPEG, PNG or WebP.
+    validations:
+      required: false
+  - type: input
+    id: reason
+    attributes:
+      label: Reason
+    validations:
+      required: false

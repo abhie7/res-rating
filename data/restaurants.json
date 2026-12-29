@@ -13,5 +13,19 @@
     ],
     "external_place_id": null,
     "created_at": "2026-12-29T10:00:00Z"
+  },
+  {
+    "id": "51dfff23-e18b-5d6d-a410-ba60a801b034",
+    "name": "Kuuraku",
+    "address": "202 Brigade Road, Ashok Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9727934,
+    "longitude": 77.6067446,
+    "cuisine": [
+      "Japanese"
+    ],
+    "external_place_id": "osm:N10241529218",
+    "created_at": "2026-12-29T07:53:02Z"
   }
 ]

@@ -82,6 +82,15 @@ pub fn validate(data: &Dataset) -> Vec<String> {
         {
             errors.push(format!("{} has invalid coordinates", r.name));
         }
+        // Used as a path, so keep it to a plain file name.
+        if r.image.as_deref().is_some_and(|i| {
+            !i.ends_with(".jpg")
+                || !i[..i.len() - 4]
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        }) {
+            errors.push(format!("{} has an invalid image name", r.name));
+        }
     }
 
     let restaurants: HashSet<_> = data.restaurants.iter().map(|r| r.id).collect();
@@ -108,7 +117,7 @@ pub fn validate(data: &Dataset) -> Vec<String> {
             if !category_ids.contains(id.as_str()) {
                 fail(format!("unknown rating category \"{id}\""));
             }
-            if score.is_some_and(|s| !(1..=50).contains(&s)) {
+            if score.is_some_and(|s| !(1..=500).contains(&s)) {
                 fail(format!("{id} must be above 0 and at most 5"));
             }
         }
@@ -137,7 +146,7 @@ pub(crate) mod tests {
             .collect()
     }
 
-    pub fn visit(scores: &[Option<u8>]) -> Visit {
+    pub fn visit(scores: &[Option<u16>]) -> Visit {
         Visit {
             id: stable_id("visit", "test"),
             restaurant_id: stable_id("restaurant", "test"),
@@ -173,9 +182,10 @@ pub(crate) mod tests {
                 longitude: None,
                 cuisine: vec![],
                 external_place_id: None,
+                image: None,
                 created_at: String::new(),
             }],
-            visits: vec![visit(&[Some(45), None])],
+            visits: vec![visit(&[Some(450), None])],
             categories: categories(2),
             metadata: Metadata::default(),
         }
@@ -189,12 +199,12 @@ pub(crate) mod tests {
     #[test]
     fn rejects_each_kind_of_bad_data() {
         type Break = fn(&mut Dataset);
-        let breakers: [(&str, Break); 11] = [
+        let breakers: [(&str, Break); 12] = [
             ("zero score", |d| {
                 d.visits[0].ratings.insert("c00".into(), Some(0));
             }),
             ("score over 5", |d| {
-                d.visits[0].ratings.insert("c00".into(), Some(51));
+                d.visits[0].ratings.insert("c00".into(), Some(501));
             }),
             ("unknown category", |d| {
                 d.visits[0].ratings.insert("nope".into(), None);
@@ -216,6 +226,9 @@ pub(crate) mod tests {
             }),
             ("half a coordinate", |d| {
                 d.restaurants[0].latitude = Some(12.9)
+            }),
+            ("image path", |d| {
+                d.restaurants[0].image = Some("../x.jpg".into())
             }),
             ("zero weight", |d| d.categories[0].weight = 0),
         ];

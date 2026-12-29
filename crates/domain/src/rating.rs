@@ -9,7 +9,7 @@ pub fn calculated_rating(visit: &Visit, categories: &[Category]) -> Option<f64> 
         .fold((0u64, 0u64), |(sum, total), (w, score)| {
             (sum + u64::from(w) * u64::from(score), total + u64::from(w))
         });
-    (weight > 0).then_some(sum as f64 / (weight as f64 * 10.0))
+    (weight > 0).then_some(sum as f64 / (weight as f64 * 100.0))
 }
 
 /// The rating that counts: the one written at the time if there is one, else the calculated one.
@@ -42,18 +42,18 @@ mod tests {
     #[test]
     fn kopitiam_lah_matches_its_handwritten_rating() {
         let v = visit(&[
-            Some(45),
+            Some(450),
             None,
-            Some(45),
-            Some(35),
-            Some(40),
-            Some(40),
-            Some(40),
-            Some(40),
-            Some(35),
-            Some(40),
-            Some(30),
-            Some(50),
+            Some(450),
+            Some(350),
+            Some(400),
+            Some(400),
+            Some(400),
+            Some(400),
+            Some(350),
+            Some(400),
+            Some(300),
+            Some(500),
         ]);
         assert_eq!(calculated_rating(&v, &categories(12)), Some(4.0));
     }
@@ -62,7 +62,7 @@ mod tests {
     fn na_is_excluded_and_empty_has_no_rating() {
         let c = categories(3);
         assert_eq!(
-            calculated_rating(&visit(&[Some(50), None, Some(40)]), &c),
+            calculated_rating(&visit(&[Some(500), None, Some(400)]), &c),
             Some(4.5)
         );
         assert_eq!(calculated_rating(&visit(&[None, None]), &c), None);
@@ -74,13 +74,13 @@ mod tests {
         let mut c = categories(3);
         c[0].weight = 3;
         c[2].enabled = false;
-        let v = visit(&[Some(50), Some(10), Some(10)]);
+        let v = visit(&[Some(500), Some(100), Some(100)]);
         assert_eq!(calculated_rating(&v, &c), Some(4.0));
     }
 
     #[test]
     fn handwritten_rating_wins() {
-        let mut v = visit(&[Some(10)]);
+        let mut v = visit(&[Some(100)]);
         v.legacy_overall_rating = Some(4.25);
         assert_eq!(visit_rating(&v, &categories(1)), Some(4.25));
     }

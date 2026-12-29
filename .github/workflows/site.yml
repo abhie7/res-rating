@@ -51,6 +51,14 @@ jobs:
         run: |
           gh issue list --state open --author "$OWNER" --limit 100 \
             --json number,body,author,labels,createdAt,updatedAt > "$RUNNER_TEMP/issues.json"
+          # Only GitHub's own attachments, only from the owner's issues, saved under their ID.
+          mkdir -p "$RUNNER_TEMP/photos"
+          jq -r '.[].body' "$RUNNER_TEMP/issues.json" |
+            grep -oE 'https://github\.com/user-attachments/assets/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}' |
+            sort -u | while read -r url; do
+              curl -sSfL --proto '=https' --max-time 60 --max-filesize 25000000 \
+                -o "$RUNNER_TEMP/photos/${url##*/}" "$url" || echo "Could not download $url"
+            done
           cargo run --locked --quiet -p site -- apply-issues "$RUNNER_TEMP/issues.json" "$OWNER" "$ISSUE" \
             > "$RUNNER_TEMP/report.json"
           echo "accepted=$(jq -c .accepted "$RUNNER_TEMP/report.json")" >> "$GITHUB_OUTPUT"

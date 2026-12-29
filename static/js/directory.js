@@ -57,7 +57,7 @@ function update() {
 
 for (const [name, value] of new URLSearchParams(location.search)) {
   const field = form.elements[name];
-  if (field?.type === 'checkbox') field.checked = true;
+  if (name === 'dishes') field.checked = true;
   else if (field) field.value = value;
 }
 if (!form.elements.sort.value) form.elements.sort.value = 'rating-desc';

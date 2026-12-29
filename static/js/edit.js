@@ -47,6 +47,9 @@ function fill(values) {
   }
 }
 
+/** Always sent with an edit, and not a change in themselves. */
+const IDENTITY = ['visit_id', 'version', 'restaurant_id', 'reason'];
+
 /** The form's values as GitHub issue fields. For edits, only what changed. */
 function issueFields(values, original) {
   const out = {};
@@ -55,7 +58,7 @@ function issueFields(values, original) {
     const changed = !original || value !== original[name];
     if (name.startsWith('rating:')) {
       if (original ? changed : value) ratings.push(`${name.slice(7)}: ${value || 'NA'}`);
-    } else if (!original || ['visit_id', 'version', 'reason'].includes(name)) {
+    } else if (!original || IDENTITY.includes(name)) {
       out[name] = value;
     } else if (changed) {
       out[name] = value || '-';
@@ -88,23 +91,21 @@ try {
 }
 const restaurantName = (visit) => restaurants.find((r) => r.id === visit.restaurant_id)?.name;
 
-// Two branches can share a name, so those are listed with their address.
+// Two branches can share a name, so those are written with their address.
 const optionFor = (r) =>
   restaurants.filter((x) => x.name === r.name).length > 1 ? `${r.name}, ${r.address}` : r.name;
-document
-  .getElementById('restaurants')
-  .append(...restaurants.map((r) => Object.assign(document.createElement('option'), { value: optionFor(r) })));
+const known = (text) =>
+  restaurants.find((r) => optionFor(r).toLowerCase() === text.trim().toLowerCase());
 
 /** True once the site already contains what the draft describes. */
 function isPublished({ op, id, submittedAt, values: v }) {
   if (!submittedAt || loadFailed) return false;
   const visit = visits.find((x) => x.id === id);
   if (op === 'edit-visit') return visit?.version > Number(v.version);
+  if (op === 'edit-restaurant') return false; // no version to compare, so the owner discards it
   if (op === 'delete-record') return ![...visits, ...restaurants].some((x) => x.id === id);
   // GitHub's clock and this device's may differ a little.
   const since = new Date(new Date(submittedAt) - 5 * 60_000).toISOString();
-  if (op === 'add-restaurant')
-    return restaurants.some((r) => r.name === v.name && r.city === v.city && r.created_at >= since);
   return visits.some(
     (x) => x.created_at >= since && x.verdict === v.verdict && (x.visited_at ?? '') === v.visited_at,
   );
@@ -112,7 +113,7 @@ function isPublished({ op, id, submittedAt, values: v }) {
 
 const LABELS = {
   'add-visit': (d) => `Visit to ${d.values.restaurant || 'a restaurant'}`,
-  'add-restaurant': (d) => `New restaurant: ${d.values.name || 'no name yet'}`,
+  'edit-restaurant': (d) => `Changes to ${d.title}`,
   'edit-visit': (d) => `Edit to ${d.title}`,
   'delete-record': (d) => `Deletion of ${d.title}`,
 };
@@ -120,10 +121,12 @@ const LABELS = {
 async function showDrafts() {
   const box = document.getElementById('drafts');
   let drafts = await store('readonly', (s) => s.getAll());
-  for (const draft of drafts.filter(isPublished)) {
+  // Forms that no longer exist leave drafts nobody can open.
+  const finished = (d) => !LABELS[d.op] || isPublished(d);
+  for (const draft of drafts.filter(finished)) {
     await store('readwrite', (s) => s.delete(draft.key));
   }
-  drafts = drafts.filter((d) => !isPublished(d));
+  drafts = drafts.filter((d) => !finished(d));
   box.classList.toggle('hidden', !drafts.length);
   box.querySelector('ul').replaceChildren(
     ...drafts.map((draft) => {
@@ -136,7 +139,7 @@ async function showDrafts() {
         LABELS[draft.op](draft) + (draft.submittedAt ? ' (opened on GitHub, not published)' : '');
       const discard = document.createElement('button');
       discard.type = 'button';
-      discard.className = 'shrink-0 py-2 text-alert underline underline-offset-4';
+      discard.className = 'shrink-0 py-2 text-cherry underline underline-offset-4';
       discard.textContent = 'Discard';
       discard.setAttribute('aria-label', `Discard ${link.textContent}`);
       discard.addEventListener('click', async () => {
@@ -167,9 +170,26 @@ async function saveDraft(submittedAt = null) {
 
 /** Current values of the record being edited, or null if there is no such record. */
 function prepare() {
-  if (op === 'add-visit' || op === 'add-restaurant') return {};
+  if (op === 'add-visit') {
+    const chosen = restaurants.find((r) => r.id === params.get('restaurant'));
+    return chosen ? { restaurant: optionFor(chosen) } : {};
+  }
   const visit = visits.find((v) => v.id === id);
   const restaurant = restaurants.find((r) => r.id === id);
+  if (op === 'edit-restaurant' && restaurant) {
+    title = restaurant.name;
+    return {
+      restaurant_id: id,
+      name: title,
+      address: restaurant.address,
+      city: restaurant.city,
+      country: restaurant.country,
+      cuisine: restaurant.cuisine.join(', '),
+      coordinates: restaurant.latitude === null ? '' : `${restaurant.latitude}, ${restaurant.longitude}`,
+      place_id: restaurant.external_place_id ?? '',
+      reason: '',
+    };
+  }
   if (op === 'edit-visit' && visit) {
     title = restaurantName(visit);
     form.querySelector('[data-heading]').textContent = title;
@@ -184,8 +204,8 @@ function prepare() {
       notes: visit.notes,
       reason: '',
     };
-    for (const [name, tenths] of Object.entries(visit.ratings))
-      values[`rating:${name}`] = tenths === null ? '' : String(tenths / 10);
+    for (const [name, hundredths] of Object.entries(visit.ratings))
+      values[`rating:${name}`] = hundredths === null ? '' : String(hundredths / 100);
     return values;
   }
   if (op === 'delete-record' && (visit || restaurant)) {
@@ -196,25 +216,31 @@ function prepare() {
   return null;
 }
 
+const PLACE = ['address', 'city', 'country', 'cuisine', 'coordinates', 'place_id'];
+
 function submit(original) {
   const values = read();
-  const fields = issueFields(values, op === 'edit-visit' ? original : null);
+  const fields = issueFields(values, op.startsWith('edit-') ? original : null);
   if (op === 'add-visit') {
     if (!fields.ratings) return say('Rate at least one category.');
-    const known = restaurants.find((r) => optionFor(r) === fields.restaurant);
-    if (known) fields.restaurant = known.id;
+    const existing = known(values.restaurant);
+    if (existing) {
+      fields.restaurant = existing.id;
+      for (const name of PLACE) delete fields[name];
+    }
   }
-  if (op === 'edit-visit' && !Object.keys(fields).some((k) => !['visit_id', 'version', 'reason'].includes(k)))
+  // A restaurant may be opened on GitHub unchanged, to add only a photo there.
+  if (op === 'edit-visit' && Object.keys(fields).every((k) => IDENTITY.includes(k)))
     return say('Nothing has changed yet.');
 
   const heading = {
     'add-visit': `Add visit: ${values.restaurant}`,
-    'add-restaurant': `Add restaurant: ${values.name}`,
+    'edit-restaurant': `Edit restaurant: ${title}`,
     'edit-visit': `Edit visit: ${title}`,
     'delete-record': `Delete ${title}`,
   }[op];
   let url = issueUrl(heading, fields);
-  let note = 'Press Create on GitHub to finish. The site updates a few minutes later.';
+  let note = `Press Create on GitHub to finish, signed in as ${repo.split('/')[0]}. The site updates a few minutes later.`;
   if (url.length > MAX_URL && fields.notes) {
     const { notes, ...rest } = fields;
     url = issueUrl(heading, rest);
@@ -240,7 +266,8 @@ async function searchPlaces(text, signal) {
     .map(({ properties: p, geometry }) => ({
       name: p.name,
       address:
-        [[p.housenumber, p.street].filter(Boolean).join(' '), p.locality, p.district]
+        // Neighbouring areas often repeat, as in "Ashok Nagar, Ashokanagar".
+        [[p.housenumber, p.street].filter(Boolean).join(' '), p.district ?? p.locality]
           .filter(Boolean)
           .join(', '),
       city: p.city ?? p.county ?? '',
@@ -250,63 +277,104 @@ async function searchPlaces(text, signal) {
     }));
 }
 
-function setUpLookup() {
-  const input = form.elements.name;
-  const list = document.getElementById('suggestions');
-  const status = document.getElementById('suggest-status');
+function setUpLookup(input) {
+  const list = form.querySelector('[data-suggestions]');
+  const status = form.querySelector('[data-status]');
   let timer;
   let request;
   const close = () => list.classList.add('hidden');
+
+  function suggestion(name, detail, onPick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className =
+      'block w-full px-3 py-2.5 text-left hover:bg-edge focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lemon';
+    const strong = document.createElement('strong');
+    strong.textContent = name;
+    button.append(strong, ` ${detail}`);
+    button.addEventListener('click', () => {
+      clearTimeout(timer);
+      request?.abort();
+      onPick();
+      close();
+      showNewPlace();
+      saveDraft();
+    });
+    const row = document.createElement('li');
+    row.append(button);
+    return row;
+  }
 
   input.addEventListener('input', () => {
     clearTimeout(timer);
     request?.abort();
     // The looked-up location belongs to the place picked before.
-    fill({ coordinates: '', place_id: '' });
+    if (op === 'add-visit') fill({ coordinates: '', place_id: '' });
+    showNewPlace();
     const text = input.value.trim();
     if (text.length < 3) return close();
+
+    const mine =
+      op === 'add-visit'
+        ? restaurants
+            .filter((r) => r.name.toLowerCase().includes(text.toLowerCase()))
+            .map((r) =>
+              suggestion(r.name, `${r.address} (in the journal)`, () => {
+                input.value = optionFor(r);
+                status.textContent = 'Already in the journal. Just add your ratings.';
+              }),
+            )
+        : [];
+    const show = (rows) => {
+      list.replaceChildren(...mine, ...rows);
+      list.classList.toggle('hidden', !list.children.length);
+    };
+    show([]);
+
     timer = setTimeout(async () => {
       request = new AbortController();
       const { signal } = request;
       try {
         const found = await searchPlaces(text, AbortSignal.any([signal, AbortSignal.timeout(5000)]));
-        status.textContent = found.length
-          ? 'Pick a match, or fill it in yourself.'
-          : 'No match. Fill in the details yourself.';
-        list.replaceChildren(
-          ...found.map((place) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className =
-              'block w-full px-3 py-2.5 text-left hover:bg-paper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-leaf';
-            const name = document.createElement('strong');
-            name.textContent = place.name;
-            button.append(name, ` ${[place.address, place.city].filter(Boolean).join(', ')}`);
-            button.addEventListener('click', () => {
-              fill(place);
-              close();
+        show(
+          found.map((place) =>
+            suggestion(place.name, [place.address, place.city].filter(Boolean).join(', '), () => {
+              fill({ ...place, restaurant: place.name });
               status.textContent = 'Filled in. Check the details below.';
-              saveDraft();
-              form.elements.cuisine.focus();
-            });
-            const row = document.createElement('li');
-            row.append(button);
-            return row;
-          }),
+            }),
+          ),
         );
-        list.classList.toggle('hidden', !found.length);
+        status.textContent =
+          found.length || mine.length
+            ? 'Pick a match, or fill it in yourself.'
+            : 'No match. Fill in the details yourself.';
       } catch (error) {
         if (signal.aborted) return; // replaced by newer typing
-        close();
         status.textContent = 'Place lookup is unavailable. Fill in the details yourself.';
       }
     }, 300);
   });
+
+  // A hand-typed address no longer matches the looked-up point on the map.
+  form.elements.address.addEventListener('input', () => fill({ coordinates: '', place_id: '' }));
+}
+
+/** Address fields appear only for a restaurant the journal doesn't have yet. */
+function showNewPlace() {
+  const box = form.querySelector('[data-new-place]');
+  if (!box) return;
+  const name = form.elements.restaurant.value;
+  box.hidden = !name.trim() || Boolean(known(name));
+  box.disabled = box.hidden;
 }
 
 async function start() {
-  document.querySelector(`[data-tab="${CSS.escape(op)}"]`)?.setAttribute('aria-current', 'page');
-  if (!form) return say('Choose what to add.');
+  if (!form) return location.replace(location.pathname);
+  document.getElementById('title').textContent = {
+    'edit-visit': 'Edit visit',
+    'edit-restaurant': 'Edit restaurant',
+    'delete-record': 'Delete',
+  }[op] ?? 'Add a review';
   const original = prepare();
   if (!original) {
     form.querySelector('button').disabled = true;
@@ -319,7 +387,7 @@ async function start() {
   const draft = await store('readonly', (s) => s.get(draftKey));
   if (draft && op === 'edit-visit' && draft.values.version !== original.version) {
     say('The visit changed after you saved this draft, so the current version is shown. Discard the draft or redo your edit.');
-  } else if (draft) {
+  } else if (draft && !params.has('restaurant')) {
     fill(draft.values);
     say('Draft restored. It is not published.');
   }
@@ -342,7 +410,9 @@ async function start() {
   addEventListener('online', online);
   addEventListener('offline', online);
   online();
-  if (op === 'add-restaurant') setUpLookup();
+  const lookup = form.querySelector('[data-lookup]');
+  if (lookup) setUpLookup(lookup);
+  showNewPlace();
   form.classList.remove('hidden');
 }
 

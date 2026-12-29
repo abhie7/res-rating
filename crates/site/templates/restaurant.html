@@ -1,47 +1,52 @@
 {% extends "base.html" %}
 {% block title %}{{ p.r.name }} | Food Journal{% endblock %}
-{% block description %}{{ p.r.name }}, {{ p.location }}: rated {{ p.score }} out of 5 over {{ p.meals() }}.{% endblock %}
-{% block header %}
-<div class="flex items-start justify-between gap-6">
-<div class="min-w-0">
-<h1 class="font-display text-4xl leading-none font-bold text-balance break-words sm:text-6xl">{{ p.r.name }}</h1>
-<p class="mt-3 text-lg text-band-soft">{{ p.location }}</p>
-{% if !p.cuisine.is_empty() %}<p class="text-band-soft">{{ p.cuisine }}</p>{% endif %}
-</div>
-<p class="shrink-0 font-display text-6xl leading-none font-bold text-turmeric tabular-nums sm:text-7xl"><span class="sr-only">Rated </span>{{ p.score }}<span class="sr-only"> out of 5</span></p>
-</div>
-{% endblock %}
+{% block description %}{{ p.r.name }}, {{ p.location }}.{% if p.rating.is_some() %} Rated {{ p.score }} out of 5.{% endif %}{% endblock %}
 {% block content %}
-<div class="grid gap-12 md:grid-cols-[2fr_3fr]">
-<div class="space-y-10">
-<dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-lg">
-<dt class="text-soft">Visits</dt><dd class="text-right font-semibold tabular-nums">{{ p.visits.len() }}</dd>
-<dt class="text-soft">Average bill</dt><dd class="text-right font-semibold tabular-nums">{{ p.average_bill }}</dd>
-<dt class="text-soft">Per person</dt><dd class="text-right font-semibold tabular-nums">{{ p.per_person_label }}</dd>
+{% let action = "py-2 underline underline-offset-4 hover:text-white" %}
+<div class="mx-auto grid max-w-6xl gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
+<div>
+<div class="rounded-2xl bg-card p-2.5 pb-4 text-black md:sticky md:top-6">
+{% include "panel.html" %}
+<dl class="mt-4 space-y-1.5 px-1 font-mono text-xs [&_dd]:text-right [&_div]:flex [&_div]:justify-between [&_div]:gap-6 [&_dt]:uppercase">
+<div><dt>Where</dt><dd>{{ p.location }}</dd></div>
+{% if !p.cuisine.is_empty() %}<div><dt>Cuisine</dt><dd>{{ p.cuisine }}</dd></div>{% endif %}
+<div><dt>Average bill</dt><dd>{{ p.average_bill }}</dd></div>
+{% if !p.dishes.is_empty() %}<div><dt class="shrink-0">Best dishes</dt><dd>{{ p.dishes.join(", ") }}</dd></div>{% endif %}
 </dl>
-{% if !p.dishes.is_empty() %}
-<section>
-<h2 class="mb-2 font-display text-3xl font-bold">Best dishes</h2>
-<ul class="space-y-1 text-lg">{% for d in p.dishes %}<li>{{ d }}</li>{% endfor %}</ul>
-</section>
-{% endif %}
-{% if let (Some(lat), Some(lon)) = (p.r.latitude, p.r.longitude) %}
-<a class="inline-block py-2 font-medium text-leaf underline underline-offset-4" href="https://www.openstreetmap.org/?mlat={{ lat }}&amp;mlon={{ lon }}#map=18/{{ lat }}/{{ lon }}">Open in OpenStreetMap</a>
-{% endif %}
 </div>
-<section>
-<h2 class="mb-2 font-display text-3xl font-bold">Visits</h2>
-{% if p.visits.is_empty() %}<p>No visits recorded yet.</p>{% endif %}
-<ul class="divide-y divide-line">
+</div>
+<div>
+<div class="flex items-start justify-between gap-6">
+<h1 class="min-w-0 text-4xl leading-none font-medium tracking-tight text-balance break-words sm:text-6xl">{{ p.r.name }}</h1>
+{% if p.rating.is_some() %}<p class="shrink-0 text-4xl leading-none font-medium tracking-tight text-lemon sm:text-6xl"><span class="sr-only">Rated </span>{{ p.score }}<span class="sr-only"> out of 5</span></p>{% endif %}
+</div>
+<p class="mt-3 flex flex-wrap gap-x-5 text-sm text-dim">
+{% if let (Some(lat), Some(lon)) = (p.r.latitude, p.r.longitude) %}<a class="{{ action }}" href="https://www.openstreetmap.org/?mlat={{ lat }}&amp;mlon={{ lon }}#map=18/{{ lat }}/{{ lon }}">Map</a>{% endif %}
+<a class="{{ action }}" href="{{ s.base }}/edit/?op=add-visit&amp;restaurant={{ p.r.id }}">Rate a visit</a>
+<a class="{{ action }}" href="{{ s.base }}/edit/?op=edit-restaurant&amp;id={{ p.r.id }}">Edit details or photo</a>
+{% if p.visits.is_empty() %}<a class="{{ action }}" href="{{ s.base }}/edit/?op=delete-record&amp;id={{ p.r.id }}">Delete</a>{% endif %}
+</p>
+{% if p.visits.is_empty() %}<p class="mt-10 text-2xl">Not rated yet.</p>{% endif %}
 {% for m in p.visits %}
-<li class="py-4">
-<a class="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-leaf" href="{{ m.url }}">
-<span class="block text-xl leading-snug text-pretty group-hover:underline underline-offset-4">{% if m.v.verdict.is_empty() %}No verdict written{% else %}{{ m.v.verdict }}{% endif %}</span>
-<span class="mt-1 block text-soft">{{ m.out_of_five() }} · {{ m.date }} · {{ m.bill }}</span>
-</a>
-</li>
+<article id="v-{{ m.v.id }}" class="mt-10 border-t border-edge pt-6">
+<h2 class="flex flex-wrap justify-between gap-x-6 font-mono text-sm text-dim"><span>{{ m.date }}</span><span>{{ m.out_of_five() }}</span></h2>
+{% if !m.v.verdict.is_empty() %}<p class="mt-4 max-w-[40ch] text-2xl leading-snug whitespace-pre-line text-pretty sm:text-3xl">{{ m.v.verdict }}</p>{% endif %}
+<dl class="mt-8 space-y-2.5">{% for l in m.ratings %}{% include "score.html" %}{% endfor %}</dl>
+{% if let Some(written) = m.v.legacy_overall_rating %}{% if m.differs %}<p class="mt-4 max-w-[60ch] text-dim">I gave {{ written }} overall at the time. The category scores average {{ m.calculated }}.</p>{% endif %}{% endif %}
+<dl class="mt-8 flex flex-wrap gap-x-10 gap-y-3">
+<div><dt class="text-sm text-dim">Bill</dt><dd class="text-xl">{{ m.bill }}</dd></div>
+<div><dt class="text-sm text-dim">People</dt><dd class="text-xl">{% if let Some(n) = m.v.people_count %}{{ n }}{% else %}–{% endif %}</dd></div>
+<div><dt class="text-sm text-dim">Each</dt><dd class="text-xl">{{ m.per_person }}</dd></div>
+{% if !m.v.best_dishes.is_empty() %}<div><dt class="text-sm text-dim">Best dishes</dt><dd class="text-xl">{{ m.v.best_dishes.join(", ") }}</dd></div>{% endif %}
+</dl>
+{% if !m.v.notes.is_empty() %}<p class="mt-8 max-w-[65ch] text-lg whitespace-pre-line">{{ m.v.notes }}</p>{% endif %}
+<p class="mt-6 flex flex-wrap gap-x-5 text-sm text-dim">
+<a class="{{ action }}" href="{{ s.base }}/edit/?op=edit-visit&amp;id={{ m.v.id }}">Edit visit</a>
+<a class="{{ action }}" href="{{ s.base }}/edit/?op=delete-record&amp;id={{ m.v.id }}">Delete visit</a>
+<span class="py-2">Version {{ m.v.version }}</span>
+</p>
+</article>
 {% endfor %}
-</ul>
-</section>
+</div>
 </div>
 {% endblock %}

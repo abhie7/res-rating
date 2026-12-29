@@ -31,9 +31,107 @@ struct Ctx {
     search_json: String,
 }
 
+impl Ctx {
+    fn owner(&self) -> &str {
+        self.repo.split('/').next().unwrap_or_default()
+    }
+}
+
+/// Panel backgrounds, top and bottom colour. Cards take them in the order they were added.
+const GRADIENTS: [(&str, &str); 8] = [
+    ("#6759dd", "#bda5ff"),
+    ("#ecae08", "#f5e0a4"),
+    ("#e03a63", "#ffa98e"),
+    ("#cbe54e", "#e3f0a6"),
+    ("#ae5fb7", "#c982d0"),
+    ("#2f7df0", "#a3cdf8"),
+    ("#565c61", "#a9aaac"),
+    ("#17a562", "#a5ebb9"),
+];
+/// The same colours as the Tailwind theme, for drawing and for list rows.
+const PILLS: [(&str, &str); 7] = [
+    ("#e6ea3a", "bg-lemon"),
+    ("#31c76b", "bg-mint"),
+    ("#f58042", "bg-tangerine"),
+    ("#8090f8", "bg-iris"),
+    ("#f594c2", "bg-rose"),
+    ("#f4615f", "bg-cherry"),
+    ("#9ac6f4", "bg-sky"),
+];
+
+/// A capsule in the drawing shown when there is no photo.
+struct Pill<'a> {
+    x: i32,
+    y: i32,
+    angle: i32,
+    width: usize,
+    size: usize,
+    fill: &'static str,
+    label: &'a str,
+}
+
+/// Five tumbling capsules, the front ones carrying the best dishes.
+fn pills<'a>(dishes: &[&'a str], number: usize) -> Vec<Pill<'a>> {
+    // Back to front.
+    const SLOTS: [[(i32, i32, i32); 5]; 3] = [
+        [
+            (272, 118, 68),
+            (62, 292, 74),
+            (176, 128, -34),
+            (150, 226, 24),
+            (182, 316, -12),
+        ],
+        [
+            (86, 128, -72),
+            (270, 268, 80),
+            (196, 108, 16),
+            (160, 212, -28),
+            (164, 312, 9),
+        ],
+        [
+            (250, 96, -52),
+            (258, 262, 60),
+            (110, 134, 58),
+            (190, 206, -10),
+            (160, 318, 18),
+        ],
+    ];
+    SLOTS[number % SLOTS.len()]
+        .iter()
+        .enumerate()
+        .map(|(i, &(x, y, angle))| {
+            // Only the two front capsules are clear of the others.
+            let label = if i >= 3 {
+                dishes.get(4 - i).copied().unwrap_or("")
+            } else {
+                ""
+            };
+            let letters = label.chars().count().max(1);
+            let size = (490 / letters).clamp(13, 34);
+            Pill {
+                x,
+                y,
+                angle,
+                width: (letters * size * 11 / 20 + 56).clamp(190, 330),
+                size,
+                fill: PILLS[(number * 3 + i) % PILLS.len()].0,
+                label,
+            }
+        })
+        .collect()
+}
+
 /// A restaurant with its totals, ready to print.
 struct Place<'a> {
     r: &'a Restaurant,
+    number: usize,
+    image: Option<String>,
+    from: &'static str,
+    to: &'static str,
+    pills: Vec<Pill<'a>>,
+    art_label: String,
+    /// Average category scores shown on the card.
+    summary: Vec<Line<'a>>,
     url: String,
     location: String,
     cuisine: String,
@@ -61,8 +159,6 @@ impl Place<'_> {
 
 struct Meal<'a> {
     v: &'a Visit,
-    url: String,
-    name: &'a str,
     date: String,
     rating: Option<f64>,
     score: String,
@@ -87,13 +183,31 @@ struct Line<'a> {
     name: &'a str,
     score: String,
     comment: &'a str,
+    /// Marker position on the track in percent, empty for NA.
+    x: String,
 }
 
-struct Cuisine {
+fn line<'a>(name: &'a str, value: Option<f64>, comment: &'a str) -> Line<'a> {
+    Line {
+        name,
+        score: value.map_or("NA".into(), |v| score(Some(v))),
+        comment,
+        // The marker is a few pixels wide, so stop short of the end.
+        x: value.map_or(String::new(), |v| format!("{:.1}", v / 5.0 * 96.0)),
+    }
+}
+
+/// A ranked list on the statistics page.
+struct Ranking {
+    title: &'static str,
+    rows: Vec<Row>,
+}
+
+struct Row {
     name: String,
-    score: String,
-    count: String,
-    rating: f64,
+    value: String,
+    url: Option<String>,
+    color: &'static str,
 }
 
 #[derive(Template)]
@@ -103,14 +217,7 @@ struct Index<'a> {
     restaurants: String,
     visits: String,
     average: String,
-    recent: Vec<&'a Meal<'a>>,
-    top: Vec<&'a Place<'a>>,
-}
-
-#[derive(Template)]
-#[template(path = "restaurants.html")]
-struct Directory<'a> {
-    s: &'a Ctx,
+    has_average: bool,
     places: &'a [Place<'a>],
     cuisines: BTreeSet<&'a str>,
     cities: BTreeSet<&'a str>,
@@ -124,23 +231,12 @@ struct RestaurantPage<'a> {
 }
 
 #[derive(Template)]
-#[template(path = "visit.html")]
-struct VisitPage<'a> {
-    s: &'a Ctx,
-    p: &'a Place<'a>,
-    m: &'a Meal<'a>,
-}
-
-#[derive(Template)]
 #[template(path = "statistics.html")]
 struct Statistics<'a> {
     s: &'a Ctx,
     average_bill: String,
     per_person: String,
-    top: Vec<&'a Place<'a>>,
-    most_visited: Vec<&'a Place<'a>>,
-    value: Vec<(&'a Place<'a>, String)>,
-    cuisines: Vec<Cuisine>,
+    lists: Vec<Ranking>,
 }
 
 #[derive(Template)]
@@ -175,7 +271,7 @@ macro_rules! sections {
     )*};
 }
 sections!(
-    Index "home", Directory "restaurants", RestaurantPage "restaurants", VisitPage "restaurants",
+    Index "home", RestaurantPage "home",
     Statistics "statistics", About "about", Edit "", NotFound "",
 );
 
@@ -183,11 +279,13 @@ fn plural(n: usize, word: &str) -> String {
     format!("{n} {word}{}", if n == 1 { "" } else { "s" })
 }
 
-/// One decimal, halves up. The only place a rating is rounded.
+/// Up to two decimals, at least one: 4.0, 3.75. The only place a rating is rounded.
 fn score(v: Option<f64>) -> String {
-    v.map_or("–".into(), |v| {
-        format!("{:.1}", (v * 10.0).round() / 10.0)
-    })
+    let Some(v) = v else {
+        return "–".into();
+    };
+    let text = format!("{:.2}", (v * 100.0).round() / 100.0);
+    text.strip_suffix('0').unwrap_or(&text).into()
 }
 
 /// Paise to rupees with Indian digit grouping: ₹1,23,456.
@@ -224,13 +322,11 @@ fn date_label(date: Option<&str>) -> String {
     .unwrap_or_else(|| "Date not recorded".into())
 }
 
-fn meal<'a>(v: &'a Visit, r: &'a Restaurant, data: &'a Dataset, base: &str) -> Meal<'a> {
+fn meal<'a>(v: &'a Visit, data: &'a Dataset) -> Meal<'a> {
     let calculated = score(calculated_rating(v, &data.categories));
     let rating = visit_rating(v, &data.categories);
     Meal {
         v,
-        url: format!("{base}/visits/{}/", v.id),
-        name: &r.name,
         date: date_label(v.visited_at.as_deref()),
         rating,
         score: score(rating),
@@ -242,10 +338,12 @@ fn meal<'a>(v: &'a Visit, r: &'a Restaurant, data: &'a Dataset, base: &str) -> M
             .categories
             .iter()
             .filter(|c| v.ratings.contains_key(&c.id))
-            .map(|c| Line {
-                name: &c.name,
-                score: v.ratings[&c.id].map_or("NA".into(), |t| score(Some(f64::from(t) / 10.0))),
-                comment: v.rating_comments.get(&c.id).map_or("", String::as_str),
+            .map(|c| {
+                line(
+                    &c.name,
+                    v.ratings[&c.id].map(|h| f64::from(h) / 100.0),
+                    v.rating_comments.get(&c.id).map_or("", String::as_str),
+                )
             })
             .collect(),
     }
@@ -256,12 +354,13 @@ fn recency(v: &Visit) -> (&str, &str) {
     (v.visited_at.as_deref().unwrap_or(""), &v.created_at)
 }
 
-fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
+fn places<'a>(data: &'a Dataset, base: &str, images: &HashMap<String, String>) -> Vec<Place<'a>> {
     let mut slugs: HashMap<String, Uuid> = HashMap::new();
     let mut out: Vec<Place> = data
         .restaurants
         .iter()
-        .map(|r| {
+        .enumerate()
+        .map(|(number, r)| {
             let mut slug = normalize(&r.name).replace(' ', "-");
             if slug.is_empty() || slugs.contains_key(&slug) {
                 slug = format!("{slug}-{}", &r.id.to_string()[..8]);
@@ -278,7 +377,7 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
                 mean(
                     visits
                         .iter()
-                        .filter_map(|v| (*v.ratings.get(id)?).map(|s| f64::from(s) / 10.0)),
+                        .filter_map(|v| (*v.ratings.get(id)?).map(|s| f64::from(s) / 100.0)),
                 )
             };
             let mut seen = BTreeSet::new();
@@ -288,8 +387,30 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
                     .filter_map(|v| visit_rating(v, &data.categories)),
             );
             let per_person = mean(visits.iter().filter_map(|v| per_person_paise(v)));
+            let dishes: Vec<&str> = visits
+                .iter()
+                .flat_map(|v| &v.best_dishes)
+                .filter(|d| seen.insert(normalize(d)))
+                .map(String::as_str)
+                .collect();
+            let (from, to) = GRADIENTS[number % GRADIENTS.len()];
             Place {
                 r,
+                number,
+                image: r.image.as_ref().and_then(|i| images.get(i)).cloned(),
+                from,
+                to,
+                pills: pills(&dishes, number),
+                art_label: if dishes.is_empty() {
+                    "Coloured shapes".into()
+                } else {
+                    format!("Best dishes: {}", dishes.join(", "))
+                },
+                summary: ["taste", "quality", "portion", "ambience", "vfm"]
+                    .iter()
+                    .filter_map(|id| data.categories.iter().find(|c| c.id == *id && c.enabled))
+                    .map(|c| line(&c.name, average(&c.id), ""))
+                    .collect(),
                 url: format!("{base}/restaurants/{slug}/"),
                 location: if normalize(&r.address).contains(&normalize(&r.city)) {
                     r.address.clone()
@@ -312,13 +433,8 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
                     .unwrap_or_default(),
                 hygiene: average("hygiene"),
                 vfm: average("vfm"),
-                dishes: visits
-                    .iter()
-                    .flat_map(|v| &v.best_dishes)
-                    .filter(|d| seen.insert(normalize(d)))
-                    .map(String::as_str)
-                    .collect(),
-                visits: visits.iter().map(|v| meal(v, r, data, base)).collect(),
+                dishes,
+                visits: visits.iter().map(|v| meal(v, data)).collect(),
             }
         })
         .collect();
@@ -331,28 +447,60 @@ fn by_number(a: Option<f64>, b: Option<f64>) -> std::cmp::Ordering {
     a.unwrap_or(-1.0).total_cmp(&b.unwrap_or(-1.0))
 }
 
-fn cuisines(places: &[Place]) -> Vec<Cuisine> {
+/// The top ten places by one measure, leaving out places without it.
+fn ranking(
+    title: &'static str,
+    places: &[Place],
+    measure: impl Fn(&Place) -> Option<f64>,
+    label: impl Fn(&Place) -> String,
+) -> Ranking {
+    let mut found: Vec<(&Place, f64)> = places
+        .iter()
+        .filter_map(|p| Some((p, measure(p)?)))
+        .collect();
+    found.sort_by(|a, b| b.1.total_cmp(&a.1));
+    Ranking {
+        title,
+        rows: found
+            .iter()
+            .take(10)
+            .enumerate()
+            .map(|(i, (p, _))| Row {
+                name: p.r.name.clone(),
+                value: label(p),
+                url: Some(p.url.clone()),
+                color: PILLS[i % PILLS.len()].1,
+            })
+            .collect(),
+    }
+}
+
+fn cuisines(places: &[Place]) -> Ranking {
     let mut groups: BTreeMap<&str, Vec<f64>> = BTreeMap::new();
     for p in places {
         for c in &p.r.cuisine {
             groups.entry(c).or_default().extend(p.rating);
         }
     }
-    let mut out: Vec<Cuisine> = groups
+    let mut found: Vec<(&str, f64)> = groups
         .into_iter()
-        .filter_map(|(name, ratings)| {
-            let count = plural(ratings.len(), "restaurant");
-            let rating = mean(ratings)?;
-            Some(Cuisine {
-                name: name.into(),
-                score: score(Some(rating)),
-                count,
-                rating,
-            })
-        })
+        .filter_map(|(name, ratings)| Some((name, mean(ratings)?)))
         .collect();
-    out.sort_by(|a, b| b.rating.total_cmp(&a.rating));
-    out
+    found.sort_by(|a, b| b.1.total_cmp(&a.1));
+    Ranking {
+        title: "Best cuisines",
+        rows: found
+            .iter()
+            .take(10)
+            .enumerate()
+            .map(|(i, (name, rating))| Row {
+                name: (*name).into(),
+                value: score(Some(*rating)),
+                url: None,
+                color: PILLS[i % PILLS.len()].1,
+            })
+            .collect(),
+    }
 }
 
 /// Collects output files and remembers their names for the offline cache.
@@ -456,11 +604,31 @@ pub fn build(root: &Path, data: &Dataset) -> Result<()> {
     };
 
     let font = out.asset(
-        "anek-latin",
+        "host-grotesk",
         "woff2",
-        &read(&stat.join("anek-latin.woff2"))?,
+        &read(&stat.join("host-grotesk.woff2"))?,
     )?;
-    let css = tailwind(root)?.replace("anek-latin.woff2", &font);
+    let mono = out.asset(
+        "geist-mono",
+        "woff2",
+        &read(&stat.join("geist-mono.woff2"))?,
+    )?;
+    let css = tailwind(root)?
+        .replace("host-grotesk.woff2", &font)
+        .replace("geist-mono.woff2", &mono);
+
+    // Photos are saved for offline use when seen, not up front, so they stay off the list.
+    let mut images = HashMap::new();
+    for name in data.restaurants.iter().filter_map(|r| r.image.as_ref()) {
+        let bytes = read(&root.join("data/images").join(name))?;
+        let path = format!(
+            "assets/{}.{}.jpg",
+            name.trim_end_matches(".jpg"),
+            hash(&bytes)
+        );
+        out.write(&path, &bytes)?;
+        images.insert(name.clone(), format!("{base}/{path}"));
+    }
     let search: Vec<_> = data
         .restaurants
         .iter()
@@ -493,14 +661,12 @@ pub fn build(root: &Path, data: &Dataset) -> Result<()> {
         search_json: out.json("search", &search)?,
     };
 
-    let places = places(data, &base);
-    let mut recent: Vec<&Meal> = places.iter().flat_map(|p| &p.visits).collect();
-    recent.sort_by(|a, b| recency(b.v).cmp(&recency(a.v)));
-    let average = mean(recent.iter().filter_map(|m| m.rating));
-    recent.retain(|m| !m.v.verdict.is_empty());
-    recent.truncate(5);
-    let rated = || places.iter().filter(|p| p.rating.is_some());
-
+    let places = places(data, &base, &images);
+    let average = mean(
+        data.visits
+            .iter()
+            .filter_map(|v| visit_rating(v, &data.categories)),
+    );
     out.page(
         "index.html",
         &Index {
@@ -508,14 +674,7 @@ pub fn build(root: &Path, data: &Dataset) -> Result<()> {
             restaurants: plural(data.restaurants.len(), "restaurant"),
             visits: plural(data.visits.len(), "visit"),
             average: score(average),
-            recent,
-            top: rated().take(5).collect(),
-        },
-    )?;
-    out.page(
-        "restaurants/index.html",
-        &Directory {
-            s: &s,
+            has_average: average.is_some(),
             places: &places,
             cuisines: places
                 .iter()
@@ -525,19 +684,22 @@ pub fn build(root: &Path, data: &Dataset) -> Result<()> {
         },
     )?;
     for p in &places {
-        let path = |url: &str| format!("{}index.html", &url[base.len() + 1..]);
-        out.page(&path(&p.url), &RestaurantPage { s: &s, p })?;
-        for m in &p.visits {
-            out.page(&path(&m.url), &VisitPage { s: &s, p, m })?;
-        }
+        let path = format!("{}index.html", &p.url[base.len() + 1..]);
+        out.page(&path, &RestaurantPage { s: &s, p })?;
     }
 
-    let mut most_visited: Vec<&Place> = places.iter().filter(|p| !p.visits.is_empty()).collect();
-    most_visited.sort_by_key(|p| std::cmp::Reverse(p.visits.len()));
-    most_visited.truncate(10);
-    let mut value: Vec<&Place> = places.iter().filter(|p| p.vfm.is_some()).collect();
-    value.sort_by(|a, b| by_number(b.vfm, a.vfm));
-    value.truncate(10);
+    let mut lists = vec![
+        ranking("Highest rated", &places, |p| p.rating, |p| p.score.clone()),
+        cuisines(&places),
+        ranking("Best value for money", &places, |p| p.vfm, |p| score(p.vfm)),
+        ranking(
+            "Most visited",
+            &places,
+            |p| Some(p.visits.len() as f64).filter(|n| *n > 0.0),
+            |p| p.meals(),
+        ),
+    ];
+    lists.retain(|l| !l.rows.is_empty());
     out.page(
         "statistics/index.html",
         &Statistics {
@@ -548,10 +710,7 @@ pub fn build(root: &Path, data: &Dataset) -> Result<()> {
                     .filter_map(|v| v.bill_amount_paise.map(|p| p as f64)),
             )),
             per_person: rupees(mean(data.visits.iter().filter_map(per_person_paise))),
-            top: rated().take(10).collect(),
-            most_visited,
-            value: value.into_iter().map(|p| (p, score(p.vfm))).collect(),
-            cuisines: cuisines(&places),
+            lists,
         },
     )?;
     let categories: Vec<&Category> = data.categories.iter().filter(|c| c.enabled).collect();
@@ -576,10 +735,7 @@ pub fn build(root: &Path, data: &Dataset) -> Result<()> {
     }
     let manifest = read_text(&stat.join("manifest.json"))?.replace("__BASE__", &base);
     out.cached("manifest.json", manifest.as_bytes())?;
-    out.write(
-        "anek-latin-OFL.txt",
-        &read(&stat.join("anek-latin-OFL.txt"))?,
-    )?;
+    out.write("fonts-OFL.txt", &read(&stat.join("fonts-OFL.txt"))?)?;
 
     // Last, because it lists everything above.
     let worker = read_text(&stat.join("sw.js"))?;
@@ -606,7 +762,8 @@ mod tests {
         assert_eq!(rupees(Some(1_234_567_800.0)), "₹1,23,45,678");
         assert_eq!(rupees(Some(99_900.0)), "₹999");
         assert_eq!(rupees(None), "–");
-        assert_eq!(score(Some(4.25)), "4.3");
+        assert_eq!(score(Some(3.75)), "3.75");
+        assert_eq!(score(Some(29.0 / 6.0)), "4.83");
         assert_eq!(score(Some(4.0)), "4.0");
         assert_eq!(date_label(Some("2026-01-05")), "5 Jan 2026");
         assert_eq!(date_label(None), "Date not recorded");

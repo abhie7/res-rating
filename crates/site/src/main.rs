@@ -1,4 +1,5 @@
 mod issues;
+mod photo;
 mod render;
 mod seed;
 mod store;

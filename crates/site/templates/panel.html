@@ -1,0 +1,13 @@
+<div class="relative aspect-[340/410] w-full">
+{% if let Some(image) = p.image.as_ref() %}
+<img class="absolute inset-0 size-full object-cover [clip-path:url(#panel)]" src="{{ image }}" alt="{{ p.r.name }}" loading="lazy" decoding="async">
+{% else %}
+<svg class="absolute inset-0 size-full [clip-path:url(#panel)]" viewBox="0 0 340 410" role="img" aria-label="{{ p.art_label }}">
+<linearGradient id="g{{ p.number }}" x2="0" y2="1"><stop stop-color="{{ p.from }}"/><stop offset="1" stop-color="{{ p.to }}"/></linearGradient>
+<path fill="url(#g{{ p.number }})" d="M0 0h340v410H0z"/>
+{% for c in p.pills %}<g transform="translate({{ c.x }} {{ c.y }}) rotate({{ c.angle }})"><rect x="-{{ c.width / 2 }}" y="-34" width="{{ c.width }}" height="68" rx="34" fill="{{ c.fill }}"/>{% if !c.label.is_empty() %}<text class="font-sans font-semibold" text-anchor="middle" y="{{ c.size / 3 }}" font-size="{{ c.size }}" letter-spacing="-.5">{{ c.label }}</text>{% endif %}</g>{% endfor %}
+</svg>
+{% endif %}
+<span class="absolute top-0 left-0.5 font-mono text-xs leading-5">{{ p.meals() }}</span>
+{% if p.per_person.is_some() %}<span class="absolute right-0.5 bottom-0 font-mono text-xs leading-5">{{ p.per_person_label }} each</span>{% endif %}
+</div>

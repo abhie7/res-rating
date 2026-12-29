@@ -26,6 +26,9 @@ struct Entry {
     country: String,
     #[serde(default)]
     cuisine: Vec<String>,
+    latitude: Option<f64>,
+    longitude: Option<f64>,
+    external_place_id: Option<String>,
     /// Confirms this is a separate branch of a restaurant with the same name and city.
     #[serde(default)]
     new_branch: bool,
@@ -38,7 +41,7 @@ struct Entry {
     verdict: String,
     #[serde(default)]
     notes: String,
-    ratings: BTreeMap<String, Option<u8>>,
+    ratings: BTreeMap<String, Option<u16>>,
     #[serde(default)]
     rating_comments: BTreeMap<String, String>,
     legacy_overall_rating: Option<f64>,
@@ -80,10 +83,11 @@ fn import(data: &mut Dataset, seed: Seed) -> Result<Vec<String>> {
                 address: e.address,
                 city: e.city,
                 country: e.country,
-                latitude: None,
-                longitude: None,
+                latitude: e.latitude,
+                longitude: e.longitude,
                 cuisine: e.cuisine,
-                external_place_id: None,
+                external_place_id: e.external_place_id,
+                image: None,
                 created_at: seed.imported_at.clone(),
             });
             id
@@ -152,7 +156,7 @@ mod tests {
         serde_json::from_str(&format!(
             r#"{{"imported_at":"2026-12-29T10:00:00Z","entries":[{{"ref":"{reference}",
             "name":"Kopitiam Lah","address":"{address}","city":"Bengaluru","country":"India",
-            "ratings":{{"taste":45}},"legacy_overall_rating":4.0{extra}}}]}}"#
+            "ratings":{{"taste":450}},"legacy_overall_rating":4.0{extra}}}]}}"#
         ))
         .unwrap()
     }

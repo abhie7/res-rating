@@ -1,41 +1,36 @@
 {% extends "base.html" %}
 {% block title %}Add or edit | Food Journal{% endblock %}
 {% block head %}<meta name="robots" content="noindex"><script type="module" src="{{ s.edit_js }}" data-repo="{{ s.repo }}" data-restaurants="{{ s.restaurants_json }}" data-visits="{{ s.visits_json }}"></script>{% endblock %}
-{% block header %}
-<h1 class="font-display text-4xl font-bold sm:text-5xl">Add or edit</h1>
-<p class="mt-2 max-w-[60ch] text-lg text-band-soft">Fill this in, then confirm it on GitHub. Only the owner's submissions are published.</p>
-{% endblock %}
 {% block content %}
-{% let field = "mt-1 block w-full min-w-0 rounded-md border border-line bg-field px-3 py-2.5 text-base text-ink placeholder:text-soft focus-visible:outline-2 focus-visible:outline-leaf user-invalid:border-alert" %}
-{% let label = "block text-sm font-medium" %}
-{% let submit = "rounded-md bg-leaf px-5 py-3 font-semibold text-paper hover:brightness-110 active:brightness-95 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf" %}
-{% let tab = "border-b-3 border-transparent px-1 py-3 font-medium text-soft hover:text-ink aria-[current]:border-leaf aria-[current]:text-ink focus-visible:outline-2 focus-visible:outline-leaf" %}
-<noscript><p class="mb-6">This form needs JavaScript. You can <a class="text-leaf underline" href="https://github.com/{{ s.repo }}/issues/new/choose">use the GitHub forms</a> instead.</p></noscript>
-<section id="drafts" class="mb-8 hidden rounded-md border border-line p-4">
-<h2 class="font-display text-2xl font-bold">Drafts on this device</h2>
-<p class="text-soft">None of these are published yet.</p>
-<ul class="mt-2 divide-y divide-line"></ul>
+<h1 class="text-5xl leading-none font-medium tracking-tight sm:text-7xl" id="title">Add a review</h1>
+<p class="mt-4 mb-8 max-w-[60ch] text-lg text-dim">Fill this in, then press Create on GitHub. Sign in there as <strong class="font-medium text-white">{{ s.owner() }}</strong>. Submissions from any other account are ignored.</p>
+{% let field = "mt-1 block w-full min-w-0 rounded-lg border border-edge bg-raised px-3 py-2.5 text-base text-white placeholder:text-dim focus-visible:outline-2 focus-visible:outline-lemon user-invalid:border-cherry" %}
+{% let label = "block text-sm text-dim" %}
+{% let submit = "rounded-full bg-lemon px-6 py-3 font-semibold text-black hover:brightness-110 active:brightness-95 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" %}
+<noscript><p class="mb-6">This form needs JavaScript. You can <a class="underline" href="https://github.com/{{ s.repo }}/issues/new/choose">use the GitHub forms</a> instead.</p></noscript>
+<section id="drafts" class="mb-8 hidden rounded-xl border border-edge p-4">
+<h2 class="text-2xl font-medium">Drafts on this device</h2>
+<p class="text-dim">None of these are published yet.</p>
+<ul class="mt-2 divide-y divide-edge"></ul>
 </section>
-<nav aria-label="Type of change" class="mb-6 flex gap-5 border-b border-line">
-<a class="{{ tab }}" data-tab="add-visit" href="?op=add-visit">Add visit</a>
-<a class="{{ tab }}" data-tab="add-restaurant" href="?op=add-restaurant">Add restaurant</a>
-</nav>
-<p id="message" role="status" class="mb-6 hidden max-w-[65ch] rounded-md border border-line p-4"></p>
+<p id="message" role="status" class="mb-6 hidden max-w-[65ch] rounded-xl border border-edge p-4"></p>
 
-<form data-op="add-restaurant" class="hidden max-w-2xl space-y-5" autocomplete="off">
+<form data-op="edit-restaurant" class="hidden max-w-2xl space-y-5" autocomplete="off">
+<input type="hidden" name="restaurant_id">
 <div>
-<label class="{{ label }}">Name
-<input class="{{ field }}" name="name" required maxlength="200"></label>
-<ul id="suggestions" aria-label="Matching places" class="mt-1 hidden divide-y divide-line overflow-hidden rounded-md border border-line bg-field"></ul>
-<p id="suggest-status" role="status" class="mt-1 text-sm text-soft">Type 3 letters to look the place up, or fill it in yourself.</p>
+<label class="{{ label }}">Name<input class="{{ field }}" name="name" data-lookup required maxlength="200"></label>
+<ul data-suggestions aria-label="Matching places" class="mt-1 hidden divide-y divide-edge overflow-hidden rounded-lg border border-edge bg-raised"></ul>
+<p data-status role="status" class="mt-1 text-sm text-dim">Type 3 letters to look it up.</p>
 </div>
 <label class="{{ label }}">Address<input class="{{ field }}" name="address" required maxlength="300"></label>
-<div class="grid gap-5 sm:grid-cols-2">
+<div class="grid gap-5 sm:grid-cols-3">
 <label class="{{ label }}">City<input class="{{ field }}" name="city" value="Bengaluru" required maxlength="100"></label>
 <label class="{{ label }}">Country<input class="{{ field }}" name="country" value="India" required maxlength="100"></label>
+<label class="{{ label }}">Cuisine<input class="{{ field }}" name="cuisine" placeholder="Malaysian, Cafe" maxlength="200"></label>
 </div>
-<label class="{{ label }}">Cuisine<input class="{{ field }}" name="cuisine" placeholder="Malaysian, Southeast Asian" maxlength="200"></label>
 <input type="hidden" name="coordinates"><input type="hidden" name="place_id">
+<label class="{{ label }}">Reason for the change (public)<input class="{{ field }}" name="reason" maxlength="300"></label>
+<p class="text-dim">To add or replace the photo, press Continue, then drop it into the Photo box on GitHub.</p>
 <button class="{{ submit }}">Continue on GitHub</button>
 </form>
 
@@ -43,11 +38,22 @@
 <form data-op="{{ op }}" class="hidden max-w-2xl space-y-5" autocomplete="off">
 {% if *op == "add-visit" %}
 <div>
-<label class="{{ label }}">Restaurant<input class="{{ field }}" name="restaurant" list="restaurants" required maxlength="300"></label>
-<p class="mt-1 text-sm text-soft">Not listed? <a class="text-leaf underline underline-offset-4" href="?op=add-restaurant">Add the restaurant</a> first, then use the same name here.</p>
+<label class="{{ label }}">Restaurant<input class="{{ field }}" name="restaurant" data-lookup required maxlength="200"></label>
+<ul data-suggestions aria-label="Matching places" class="mt-1 hidden divide-y divide-edge overflow-hidden rounded-lg border border-edge bg-raised"></ul>
+<p data-status role="status" class="mt-1 text-sm text-dim">Type 3 letters to look it up.</p>
 </div>
+<fieldset data-new-place hidden disabled class="space-y-5 rounded-2xl border border-edge p-4">
+<legend class="px-2 text-sm">New restaurant</legend>
+<label class="{{ label }}">Address<input class="{{ field }}" name="address" required maxlength="300"></label>
+<div class="grid gap-5 sm:grid-cols-3">
+<label class="{{ label }}">City<input class="{{ field }}" name="city" value="Bengaluru" required maxlength="100"></label>
+<label class="{{ label }}">Country<input class="{{ field }}" name="country" value="India" required maxlength="100"></label>
+<label class="{{ label }}">Cuisine<input class="{{ field }}" name="cuisine" placeholder="Malaysian, Cafe" maxlength="200"></label>
+</div>
+<input type="hidden" name="coordinates"><input type="hidden" name="place_id">
+</fieldset>
 {% else %}
-<h2 class="font-display text-3xl font-bold" data-heading></h2>
+<h2 class="text-3xl font-medium" data-heading></h2>
 <input type="hidden" name="visit_id"><input type="hidden" name="version">
 {% endif %}
 <div class="grid gap-5 sm:grid-cols-3">
@@ -56,27 +62,27 @@
 <label class="{{ label }}">Number of people<input class="{{ field }}" type="number" name="people" min="1" max="1000" step="1" inputmode="numeric"></label>
 </div>
 <fieldset>
-<legend class="font-display text-2xl font-bold">Ratings</legend>
-<p class="text-sm text-soft">From 0.1 to 5. Leave blank if it doesn't apply.</p>
+<legend class="text-2xl font-medium">Ratings</legend>
+<p class="text-sm text-dim">Up to 5, such as 3.75. Leave blank if it doesn't apply.</p>
 <div class="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
-{% for c in categories %}<label class="{{ label }}">{{ c.name }}<input class="{{ field }}" type="number" data-rating="{{ c.id }}" min="0.1" max="5" step="0.1" inputmode="decimal" placeholder="NA"></label>
+{% for c in categories %}<label class="{{ label }}">{{ c.name }}<input class="{{ field }}" type="number" data-rating="{{ c.id }}" min="0.01" max="5" step="0.01" inputmode="decimal" placeholder="NA"></label>
 {% endfor %}
 </div>
 </fieldset>
 <label class="{{ label }}">Best dishes, one per line<textarea class="{{ field }}" name="best_dishes" rows="3" maxlength="1000"></textarea></label>
 <label class="{{ label }}">Verdict<textarea class="{{ field }}" name="verdict" rows="2" maxlength="1000"></textarea></label>
 <label class="{{ label }}">Notes<textarea class="{{ field }}" name="notes" rows="4" maxlength="20000"></textarea></label>
+{% if *op == "add-visit" %}<p class="text-dim">You can add a photo of the place on the next page, in the Photo box.</p>{% endif %}
 {% if *op == "edit-visit" %}<label class="{{ label }}">Reason for the change (public)<input class="{{ field }}" name="reason" maxlength="300"></label>{% endif %}
 <button class="{{ submit }}">Continue on GitHub</button>
 </form>
 {% endfor %}
 
 <form data-op="delete-record" class="hidden max-w-2xl space-y-5" autocomplete="off">
-<h2 class="font-display text-3xl font-bold" data-heading></h2>
+<h2 class="text-3xl font-medium" data-heading></h2>
 <p>It will disappear from the site but stay in the public history.</p>
 <input type="hidden" name="record_id"><input type="hidden" name="record_type">
 <label class="{{ label }}">Reason (public)<input class="{{ field }}" name="reason" required maxlength="300"></label>
-<button class="rounded-md bg-alert px-5 py-3 font-semibold text-paper hover:brightness-110 active:brightness-95 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alert">Continue on GitHub</button>
+<button class="rounded-full bg-cherry px-6 py-3 font-semibold text-black hover:brightness-110 active:brightness-95 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Continue on GitHub</button>
 </form>
-<datalist id="restaurants"></datalist>
 {% endblock %}

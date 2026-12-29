@@ -23,6 +23,9 @@ pub struct Restaurant {
     pub longitude: Option<f64>,
     pub cuisine: Vec<String>,
     pub external_place_id: Option<String>,
+    /// File name in `data/images/`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
     pub created_at: String,
 }
 
@@ -45,8 +48,8 @@ pub struct Visit {
     pub best_dishes: Vec<String>,
     pub verdict: String,
     pub notes: String,
-    /// Category ID to integer tenths (45 is 4.5). `None` is NA.
-    pub ratings: BTreeMap<String, Option<u8>>,
+    /// Category ID to integer hundredths (375 is 3.75). `None` is NA.
+    pub ratings: BTreeMap<String, Option<u16>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub rating_comments: BTreeMap<String, String>,
     /// Overall score typed by hand in an old message. Never recalculated.

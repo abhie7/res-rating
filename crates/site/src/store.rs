@@ -44,5 +44,21 @@ pub fn save(root: &Path, data: &Dataset) -> Result<()> {
     let dir = root.join("data");
     write_json(&dir.join("restaurants.json"), &data.restaurants)?;
     write_json(&dir.join("visits.json"), &data.visits)?;
-    write_json(&dir.join("metadata.json"), &data.metadata)
+    write_json(&dir.join("metadata.json"), &data.metadata)?;
+
+    // Drop photos that were replaced or belonged to a deleted restaurant.
+    let Ok(images) = fs::read_dir(dir.join("images")) else {
+        return Ok(());
+    };
+    for image in images.flatten() {
+        let name = image.file_name();
+        if !data
+            .restaurants
+            .iter()
+            .any(|r| r.image.as_deref().is_some_and(|i| name == i))
+        {
+            fs::remove_file(image.path()).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
 }
