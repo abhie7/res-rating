@@ -146,7 +146,7 @@ fn coordinates(s: &str) -> Result<(Option<f64>, Option<f64>)> {
     }
 }
 
-/// Fills in everything the form has. The photo stays unless there is a new one.
+/// Fills in everything the form has.
 fn describe(r: &mut Restaurant, f: &Form, data: &Dataset) -> Result<()> {
     r.name = f.required("name", "Name")?.into();
     r.address = f.required("address", "Address")?.into();
@@ -155,11 +155,8 @@ fn describe(r: &mut Restaurant, f: &Form, data: &Dataset) -> Result<()> {
     r.cuisine = cuisines(data, list(f.get("cuisine"), &[',', '\n']));
     (r.latitude, r.longitude) = coordinates(f.get("coordinates"))?;
     r.external_place_id = f.optional("place_id", |s| Ok(s.to_string()))?;
-    if let Some(photo) = f.optional("photo", |s| Ok(s.to_string()))? {
-        r.image = Some(photo);
-    } else if !f.get("remove_photo").is_empty() {
-        r.image = None;
-    }
+    r.images = list(f.get("photos"), &[',']);
+    r.bills = list(f.get("bills"), &[',']);
     r.visited_at = f.optional("visited_at", date)?;
     r.bill_amount_paise = f.optional("bill", paise)?;
     r.people_count = f.optional("people", people)?;
@@ -374,28 +371,22 @@ mod tests {
             ("name", "Kopitiam"),
             ("rating:taste", "0"),
             ("people", ""),
-            ("photo", "b.jpg"),
+            ("photos", "b.jpg, a.jpg"),
+            ("bills", "c.jpg"),
         ];
         run(&mut d, "edit", &NEW, &change).unwrap();
         let r = &d.restaurants[0];
         assert_eq!((r.version, r.name.as_str()), (2, "Kopitiam"));
         assert_eq!((r.ratings["taste"], r.people_count), (Some(0), None));
         assert_eq!(r.rating_comments["taste"], "Salty");
-        assert_eq!(r.image.as_deref(), Some("b.jpg"));
+        assert_eq!((r.images[0].as_str(), r.bills.len()), ("b.jpg", 1));
         let stale = run(&mut d, "edit", &NEW, &change).unwrap_err();
         assert!(stale.contains("somewhere else"));
-
-        // The photo stays until it is replaced or removed.
-        run(&mut d, "edit", &NEW, &[("version", "2")]).unwrap();
-        assert!(d.restaurants[0].image.is_some());
-        let bare = [("version", "3"), ("remove_photo", "on")];
-        run(&mut d, "edit", &NEW, &bare).unwrap();
-        assert_eq!(d.restaurants[0].image, None);
 
         run(&mut d, "delete", &[("id", ID)], &[]).unwrap();
         assert!(d.restaurants.is_empty());
         assert!(run(&mut d, "delete", &[("id", ID)], &[]).is_err());
-        assert!(run(&mut d, "edit", &NEW, &[("version", "4")]).is_err());
+        assert!(run(&mut d, "edit", &NEW, &[("version", "2")]).is_err());
     }
 
     #[test]
@@ -426,7 +417,7 @@ mod tests {
             ("name", "", "Name is required"),
             ("address", " ", "Address is required"),
             ("coordinates", "north", "should look like"),
-            ("photo", "../../evil.jpg", "invalid image"),
+            ("photos", "../../evil.jpg", "invalid image"),
             ("visited_at", "29/12/2026", "is not a date"),
             ("bill", "-5", "is not an amount"),
             ("bill", "1.234", "is not an amount"),

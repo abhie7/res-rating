@@ -42,6 +42,7 @@ pub fn validate(data: &Dataset) -> Vec<String> {
     let mut errors = Vec::new();
     let mut ids = HashSet::new();
     let mut places = HashSet::new();
+    let mut files = HashSet::new();
     let mut category_ids = HashSet::new();
 
     for c in &data.categories {
@@ -82,14 +83,15 @@ pub fn validate(data: &Dataset) -> Vec<String> {
         {
             errors.push(format!("{} has invalid coordinates", r.name));
         }
-        // Used as a path, so keep it to a plain file name.
-        if r.image.as_deref().is_some_and(|i| {
-            !i.ends_with(".jpg")
-                || !i[..i.len() - 4]
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        }) {
-            errors.push(format!("{} has an invalid image name", r.name));
+        for file in r.files() {
+            // Used as a path, so keep it to a plain file name.
+            let plain = |name: &str| name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+            if !file.strip_suffix(".jpg").is_some_and(plain) {
+                errors.push(format!("{} has an invalid image name", r.name));
+            }
+            if !files.insert(file) {
+                errors.push(format!("Image {file} is used twice"));
+            }
         }
 
         let mut fail = |msg: String| errors.push(format!("{}: {msg}", r.name));
@@ -162,7 +164,7 @@ pub(crate) mod tests {
     #[test]
     fn rejects_each_kind_of_bad_data() {
         type Break = fn(&mut Dataset);
-        let breakers: [(&str, Break); 10] = [
+        let breakers: [(&str, Break); 11] = [
             ("score under -5", |d| {
                 d.restaurants[0].ratings.insert("c00".into(), Some(-501));
             }),
@@ -192,7 +194,11 @@ pub(crate) mod tests {
                 d.restaurants[0].latitude = Some(12.9)
             }),
             ("image path", |d| {
-                d.restaurants[0].image = Some("../x.jpg".into())
+                d.restaurants[0].images = vec!["../x.jpg".into()]
+            }),
+            ("image used twice", |d| {
+                d.restaurants[0].images = vec!["a.jpg".into()];
+                d.restaurants[0].bills = vec!["a.jpg".into()];
             }),
             ("zero weight", |d| d.categories[0].weight = 0),
         ];

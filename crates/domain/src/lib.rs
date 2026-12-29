@@ -24,9 +24,12 @@ pub struct Restaurant {
     pub longitude: Option<f64>,
     pub cuisine: Vec<String>,
     pub external_place_id: Option<String>,
-    /// File name in `data/images/`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub image: Option<String>,
+    /// Photos of the place, cover first. File names in `data/images/`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<String>,
+    /// Photos of the bill. Public, like everything here.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bills: Vec<String>,
     /// Day of the last visit.
     pub visited_at: Option<String>,
     pub bill_amount_paise: Option<u64>,
@@ -41,6 +44,13 @@ pub struct Restaurant {
     pub created_at: String,
     pub updated_at: String,
     pub version: u32,
+}
+
+impl Restaurant {
+    /// Every file in `data/images/` that belongs to this restaurant.
+    pub fn files(&self) -> impl Iterator<Item = &String> {
+        self.images.iter().chain(&self.bills)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

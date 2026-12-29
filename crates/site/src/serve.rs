@@ -9,7 +9,7 @@ use std::{
     sync::Mutex,
 };
 
-use domain::Dataset;
+use domain::{Dataset, Restaurant};
 use journal::{Result, check, hash};
 use serde_json::{Value, json};
 
@@ -186,7 +186,7 @@ fn graphql(root: &Path, body: &[u8]) -> Result<Value> {
     let named = |d: &Dataset, path: &str| {
         d.restaurants
             .iter()
-            .filter_map(|r| r.image.as_ref())
+            .flat_map(Restaurant::files)
             .any(|i| path == format!("data/images/{i}"))
     };
     let old = store::load(root)?;

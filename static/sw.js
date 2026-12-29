@@ -3,6 +3,9 @@
 const CACHE = 'food-journal-__VERSION__';
 const FILES = ["__FILES__"];
 const ASSETS = '__BASE__/assets/';
+// Photos never change under the same name, so they outlive new versions of the site.
+// ponytail: removed photos stay here. Clear old ones if this ever grows too large.
+const PHOTOS = 'photos-food-journal';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -49,7 +52,11 @@ self.addEventListener('fetch', (event) => {
         const response = await fetch(request);
         if (response.ok) {
           const copy = response.clone();
-          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
+          event.waitUntil(
+            caches
+              .open(url.pathname.endsWith('.jpg') ? PHOTOS : CACHE)
+              .then((cache) => cache.put(request, copy)),
+          );
         }
         return response;
       }),

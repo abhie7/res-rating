@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use domain::{Categories, Dataset};
+use domain::{Categories, Dataset, Restaurant};
 use serde::{Deserialize, Serialize};
 
 use crate::{Ctx, Result, ops, pages, to_json};
@@ -50,7 +50,8 @@ fn run(request: &str) -> Result<Saved> {
     let images = |d: &Dataset| -> Vec<String> {
         d.restaurants
             .iter()
-            .filter_map(|r| r.image.clone())
+            .flat_map(Restaurant::files)
+            .cloned()
             .collect()
     };
     let kept = images(&data);
@@ -92,13 +93,14 @@ mod tests {
         let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/");
         let read = |f: &str| std::fs::read_to_string(format!("{root}{f}")).unwrap();
         let mut restaurants: Value = serde_json::from_str(&read("restaurants.json")).unwrap();
-        restaurants[0]["image"] = "old.jpg".into();
+        restaurants[0]["images"] = json!(["old.jpg", "kept.jpg"]);
+        restaurants[0]["bills"] = json!(["bill.jpg"]);
         let r = &restaurants[0];
         let request = json!({
             "op": "edit",
             "now": "2026-12-29T10:00:00Z",
             "values": {"id": r["id"], "version": r["version"].to_string(), "name": "Renamed Place", "address": r["address"],
-                       "city": "X", "country": "Y", "photo": "new.jpg"},
+                       "city": "X", "country": "Y", "photos": "new.jpg,kept.jpg"},
             "restaurants": restaurants.to_string(),
             "categories": read("categories.json"),
             "context": Ctx::default(),
@@ -107,7 +109,10 @@ mod tests {
         assert_eq!(out["error"], Value::Null);
         assert_eq!(out["message"], "Edit Renamed Place");
         assert_eq!(out["files"].as_object().unwrap().len(), 1);
-        assert_eq!(out["deletions"], json!(["data/images/old.jpg"]));
+        assert_eq!(
+            out["deletions"],
+            json!(["data/images/old.jpg", "data/images/bill.jpg"])
+        );
         assert_eq!(out["url"], "/restaurants/renamed-place/");
         let home = out["pages"]["index.html"].as_str().unwrap();
         assert!(home.contains("Renamed Place") && home.contains("/assets/new.jpg"));

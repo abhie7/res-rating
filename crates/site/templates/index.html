@@ -58,7 +58,7 @@
 {% for p in places %}
 <li class="grid" data-id="{{ p.r.id }}" data-rating="{{ p.num(p.rating) }}" data-price="{{ p.num(p.per_person) }}" data-last="{{ p.r.visited_at.as_deref().unwrap_or_default() }}" data-hygiene="{{ p.num(p.hygiene) }}" data-vfm="{{ p.num(p.vfm) }}" data-dishes="{{ p.r.best_dishes.len() }}" data-city="{{ p.r.city }}" data-cuisine="{{ p.r.cuisine.join("|") }}">
 <a href="{{ p.url }}" class="group flex flex-col rounded-2xl bg-card p-2.5 pb-4 text-black transition-transform duration-200 ease-out hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-lemon motion-reduce:transition-none">
-{% include "panel.html" %}
+{% let gallery = false %}{% include "panel.html" %}
 <div class="mt-3 flex items-start justify-between gap-3 px-1 text-[1.7rem] leading-[1.05] font-medium tracking-tight">
 <h2 class="min-w-0 break-words text-balance group-hover:underline decoration-2 underline-offset-4">{{ p.r.name }}</h2>
 {% if p.rating.is_some() %}<p class="shrink-0"><span class="sr-only">Rated </span>{{ p.score }}</p>{% endif %}

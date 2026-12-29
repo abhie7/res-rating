@@ -2,7 +2,7 @@
 
 use std::{fs, path::Path, process::Command};
 
-use domain::Dataset;
+use domain::{Dataset, Restaurant};
 use journal::{Ctx, Result, hash, pages};
 
 fn read(path: &Path) -> Result<Vec<u8>> {
@@ -112,10 +112,11 @@ pub fn build(root: &Path, data: &Dataset, local: bool) -> Result<()> {
     };
     let font = fixed("host-grotesk", "woff2")?;
     let mono = fixed("geist-mono", "woff2")?;
-    let (app_js, directory_js, edit_js) = (
+    let (app_js, directory_js, edit_js, photos_js) = (
         fixed("js/app", "js")?,
         fixed("js/directory", "js")?,
         fixed("js/edit", "js")?,
+        fixed("js/photos", "js")?,
     );
     let css = css
         .replace("host-grotesk.woff2", &font)
@@ -138,6 +139,7 @@ pub fn build(root: &Path, data: &Dataset, local: bool) -> Result<()> {
         app_js,
         directory_js,
         edit_js,
+        photos_js,
         ..Ctx::default()
     };
 
@@ -149,7 +151,7 @@ pub fn build(root: &Path, data: &Dataset, local: bool) -> Result<()> {
         }
     }
     // Photos are kept for offline use when first seen, not up front.
-    for name in data.restaurants.iter().filter_map(|r| r.image.as_ref()) {
+    for name in data.restaurants.iter().flat_map(Restaurant::files) {
         let bytes = read(&root.join("data/images").join(name))?;
         out.write(&format!("assets/{name}"), &bytes)?;
     }

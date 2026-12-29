@@ -5,7 +5,7 @@
 //   4. keep the finished pages in this browser, so the owner sees them straight away
 // `site serve` answers steps 1 and 3 itself, so a trial never touches GitHub.
 const { base } = document.querySelector('script[data-base]').dataset;
-const { restaurants: restaurantsUrl } =
+const { restaurants: restaurantsUrl, photos: photosUrl } =
   document.querySelector('script[data-restaurants]').dataset;
 const context = JSON.parse(document.getElementById('context').textContent);
 const local = context.api.startsWith('/');
@@ -27,15 +27,19 @@ const draftKey = id ? `${op}:${id}` : op;
 // Chosen before saving, so a repeated save can't add the same restaurant twice.
 let newId = crypto.randomUUID();
 
-function store(mode, action) {
+/** Runs one request on `drafts`, or on `photos`, which holds new photos until they are saved. */
+function store(mode, action, name = 'drafts') {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open('food-journal', 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('drafts', { keyPath: 'key' });
+    const open = indexedDB.open('food-journal', 2);
+    open.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion < 1) open.result.createObjectStore('drafts', { keyPath: 'key' });
+      open.result.createObjectStore('photos', { keyPath: 'name' });
+    };
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const db = open.result;
-      const tx = db.transaction('drafts', mode);
-      const request = action(tx.objectStore('drafts'));
+      const tx = db.transaction(name, mode);
+      const request = action(tx.objectStore(name));
       tx.oncomplete = () => {
         db.close();
         resolve(request.result);
@@ -145,6 +149,18 @@ async function saveDraft() {
   }
 }
 
+/** Forgets photos of drafts that were saved or discarded. Only at start, when none are on their way into a draft. */
+async function clearPhotos() {
+  const drafts = await store('readonly', (s) => s.getAll());
+  const wanted = new Set(drafts.flatMap((d) => `${d.values.photos ?? ''},${d.values.bills ?? ''}`.split(',')));
+  for (const name of await store('readonly', (s) => s.getAllKeys(), 'photos'))
+    if (!wanted.has(name)) await store('readwrite', (s) => s.delete(name), 'photos');
+}
+
+/** Photos that are already on GitHub. */
+let uploaded = new Set();
+let photos;
+
 /** Starting values of the form, or null if there is no such record. */
 function prepare() {
   if (op === 'rename-cuisine') {
@@ -159,7 +175,7 @@ function prepare() {
     form.querySelector('[data-heading]').textContent = `Delete ${title}?`;
     return {};
   }
-  form.querySelector('[data-remove-photo]').hidden = !r.image;
+  uploaded = new Set([...(r.images ?? []), ...(r.bills ?? [])]);
   const remove = form.querySelector('[data-delete]');
   remove.href = `?${new URLSearchParams({ op: 'delete', id })}`;
   remove.hidden = false;
@@ -178,6 +194,8 @@ function prepare() {
     best_dishes: r.best_dishes.join('\n'),
     verdict: r.verdict,
     notes: r.notes,
+    photos: (r.images ?? []).join(','),
+    bills: (r.bills ?? []).join(','),
   };
   for (const [name, hundredths] of Object.entries(r.ratings))
     values[`rating:${name}`] = hundredths === null ? '' : String(hundredths / 100);
@@ -216,7 +234,7 @@ async function github(query, variables, key = getKey()) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(!local && { Authorization: `Bearer ${key}` }) },
       body: JSON.stringify({ query, variables }),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(120_000),
     });
   } catch {
     throw new Error('GitHub could not be reached. Nothing is lost: your draft is on this device. Try again.');
@@ -311,27 +329,6 @@ async function apply(request) {
   return JSON.parse(new TextDecoder().decode(new Uint8Array(exports.memory.buffer, reply + 4, length)));
 }
 
-/** Shrinks a photo. Redrawing it also drops its metadata, such as where it was taken. */
-async function shrink(file) {
-  let picture;
-  try {
-    picture = await createImageBitmap(file);
-  } catch {
-    throw new Error('This browser can\'t read that photo. Try a JPEG or PNG.');
-  }
-  const scale = Math.min(1, 1200 / Math.max(picture.width, picture.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(picture.width * scale);
-  canvas.height = Math.round(picture.height * scale);
-  const pen = canvas.getContext('2d');
-  pen.fillStyle = '#fff'; // JPEG has no transparency
-  pen.fillRect(0, 0, canvas.width, canvas.height);
-  pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
-  if (!blob) throw new Error('The photo could not be prepared. Try a smaller one.');
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
 function toBase64(bytes) {
   let text = '';
   for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
@@ -339,7 +336,7 @@ function toBase64(bytes) {
 }
 
 /** Keeps the finished pages in this browser until the real ones are published. */
-async function keepPreview(saved, photo) {
+async function keepPreview(saved, files) {
   if (!navigator.serviceWorker?.controller) return false;
   const live = await fetch(`${base}/version.json`, { cache: 'no-store' })
     .then((r) => r.json())
@@ -356,7 +353,10 @@ async function keepPreview(saved, photo) {
         put(path, body, path.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8'),
       ),
   );
-  if (photo) await put(`assets/${photo.name}`, photo.bytes, 'image/jpeg');
+  // The same cache sw.js keeps photos in, so they are never downloaded again.
+  const photoCache = await caches.open('photos-food-journal');
+  for (const { name, bytes } of files)
+    await photoCache.put(`${base}/assets/${name}`, new Response(bytes, { headers: { 'Content-Type': 'image/jpeg' } }));
   await put(
     'preview.json',
     JSON.stringify({ version: saved.version, older, savedAt: Date.now() }),
@@ -367,13 +367,7 @@ async function keepPreview(saved, photo) {
 
 async function save() {
   const values = { ...read(), id: id ?? newId };
-  if (form.elements.remove_photo?.checked) values.remove_photo = 'on';
-  const file = form.elements.photo?.files[0];
-  let photo;
-  if (file) {
-    photo = { name: `${crypto.randomUUID()}.jpg`, bytes: await shrink(file) };
-    values.photo = photo.name;
-  }
+  const files = photos ? photos.files().filter((f) => !uploaded.has(f.name)) : [];
 
   for (let attempt = 1; ; attempt++) {
     const { head, ...data } = await fetchData();
@@ -383,7 +377,7 @@ async function save() {
       path,
       contents: toBase64(new TextEncoder().encode(text)),
     }));
-    if (photo) additions.push({ path: `data/images/${photo.name}`, contents: toBase64(photo.bytes) });
+    for (const { name, bytes } of files) additions.push({ path: `data/images/${name}`, contents: toBase64(bytes) });
     try {
       await github(
         `mutation ($input: CreateCommitOnBranchInput!) {
@@ -398,7 +392,7 @@ async function save() {
           },
         },
       );
-      return { saved, photo };
+      return { saved, files };
     } catch (error) {
       // Something else was saved in between. Apply the change to the newer data.
       if (error.type !== 'STALE_DATA' || attempt === 3) throw error;
@@ -429,9 +423,9 @@ async function submit() {
   say('');
   try {
     await saveDraft();
-    const { saved, photo } = await save();
+    const { saved, files } = await save();
     // Saved for good from here on. Trouble below must not look like a failed save.
-    const shown = await keepPreview(saved, photo).catch((error) => console.warn(error));
+    const shown = await keepPreview(saved, files).catch((error) => console.warn(error));
     await store('readwrite', (s) => s.delete(draftKey)).catch((error) => console.warn(error));
     if (shown || local) return location.assign(encodeURI(saved.url));
     say('Saved. It will be on the site in a minute or two.');
@@ -756,6 +750,11 @@ async function start() {
   if (lookup) setUpLookup(lookup);
 
   const drawCuisines = setUpCuisines();
+  if (form.dataset.op === 'save') {
+    const { setUpPhotos } = await import(photosUrl);
+    photos = setUpPhotos({ form, base, store, say, uploaded });
+    await photos.draw();
+  }
   await convertOldDrafts();
   const draft = await store('readonly', (s) => s.get(draftKey));
   if (draft && op === 'edit' && draft.values.version !== original.version) {
@@ -763,11 +762,13 @@ async function start() {
   } else if (draft) {
     fill(draft.values);
     newId = draft.newId ?? newId;
-    say('Draft restored. It is not saved to the journal yet. Photos are not kept in drafts.');
+    say('Draft restored. It is not saved to the journal yet.');
   }
   drawCuisines();
+  await photos?.draw();
   showOverall();
   await showDrafts();
+  await clearPhotos();
 }
 
 start().catch((error) => {

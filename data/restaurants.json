@@ -56,7 +56,9 @@
       "Japanese"
     ],
     "external_place_id": "osm:N10241529218",
-    "image": "f3fea065-c575-41ea-a21d-9178c56f7d78.jpg",
+    "images": [
+      "f3fea065-c575-41ea-a21d-9178c56f7d78.jpg"
+    ],
     "visited_at": "2026-12-28",
     "bill_amount_paise": 613200,
     "people_count": 2,
@@ -180,7 +182,9 @@
       "Ramen"
     ],
     "external_place_id": "osm:N12158796350",
-    "image": "8ac6751e-962e-4732-b842-2564bebac320.jpg",
+    "images": [
+      "8ac6751e-962e-4732-b842-2564bebac320.jpg"
+    ],
     "visited_at": null,
     "bill_amount_paise": 603800,
     "people_count": 2,
@@ -223,7 +227,9 @@
       "Salads"
     ],
     "external_place_id": "osm:N12521903069",
-    "image": "8797af78-c578-4b11-bb59-14b9abbf2082.jpg",
+    "images": [
+      "8797af78-c578-4b11-bb59-14b9abbf2082.jpg"
+    ],
     "visited_at": null,
     "bill_amount_paise": 283000,
     "people_count": 2,
@@ -546,7 +552,9 @@
       "Fine Dining"
     ],
     "external_place_id": "osm:N9738067183",
-    "image": "cb66df29-5b73-4e3a-8cec-264b5cde195a.jpg",
+    "images": [
+      "cb66df29-5b73-4e3a-8cec-264b5cde195a.jpg"
+    ],
     "visited_at": "2026-08-24",
     "bill_amount_paise": 635300,
     "people_count": 5,

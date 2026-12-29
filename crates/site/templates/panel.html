@@ -1,6 +1,10 @@
 <div class="relative aspect-[340/410] w-full">
-{% if let Some(image) = p.image.as_ref() %}
-<img class="absolute inset-0 size-full object-cover [clip-path:url(#panel)]" src="{{ image }}" alt="{{ p.r.name }}" loading="lazy" decoding="async">
+{% if !p.images.is_empty() %}
+<div{% if p.images.len() > 1 %} data-carousel{% endif %} class="absolute inset-0 touch-pan-y overflow-hidden [clip-path:url(#panel)]">
+{% for image in p.images %}<img data-slide class="absolute inset-0 size-full object-cover" {% if loop.first %}src="{{ image }}" loading="lazy" alt="{{ p.r.name }}"{% else %}data-src="{{ image }}" hidden alt="{{ p.r.name }}, photo {{ loop.index }}"{% endif %} decoding="async">
+{% endfor %}
+{% if p.images.len() > 1 %}<div class="absolute bottom-0 left-2 z-2 flex">{% for image in p.images %}<{% if gallery %}button type="button" aria-label="Photo {{ loop.index }}"{% else %}span{% endif %} data-mark{% if loop.first %} data-on{% endif %} class="group/mark block {% if gallery %}px-1 py-4 focus-visible:outline-2 focus-visible:outline-white{% else %}px-0.5 py-3{% endif %}"><span class="block h-1 w-4 rounded-full bg-white/50 shadow-sm shadow-black/40 transition-colors duration-500 group-data-on/mark:bg-white"></span></{% if gallery %}button{% else %}span{% endif %}>{% endfor %}</div>{% endif %}
+</div>
 {% else %}
 <svg class="absolute inset-0 size-full [clip-path:url(#panel)]" viewBox="0 0 340 410" role="img" aria-label="{{ p.art_label }}">
 <linearGradient id="g{{ p.number }}" x2="0" y2="1"><stop stop-color="{{ p.from }}"/><stop offset="1" stop-color="{{ p.to }}"/></linearGradient>

@@ -21,7 +21,7 @@
 <p id="notice" role="status" class="hidden bg-lemon px-4 py-2 text-center text-sm font-medium text-black"></p>
 {% let active = self.section() %}
 {% let link = "rounded-full px-4 py-2.5 font-medium text-dim hover:text-white aria-[current]:bg-white aria-[current]:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lemon" %}
-<nav aria-label="Main" class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 rounded-full border border-edge bg-raised p-1 whitespace-nowrap sm:static sm:mx-auto sm:mt-4 sm:w-fit sm:translate-x-0">
+<nav aria-label="Main" class="flex rounded-full border border-edge bg-raised p-1 whitespace-nowrap {% block nav_place %}fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2 sm:static sm:mx-auto sm:mt-4 sm:w-fit sm:translate-x-0{% endblock %}">
 <a class="{{ link }}" href="{{ s.base }}/"{% if active == "home" %} aria-current="page"{% endif %}>Catalogue</a>
 <a class="{{ link }}" href="{{ s.base }}/statistics/"{% if active == "statistics" %} aria-current="page"{% endif %}>Statistics</a>
 <a class="{{ link }}" href="{{ s.base }}/about/"{% if active == "about" %} aria-current="page"{% endif %}>About</a>
@@ -30,6 +30,7 @@
 <footer class="mx-auto flex w-full max-w-[90rem] flex-wrap gap-x-6 px-4 pb-6 text-sm text-dim sm:px-8">
 <a class="py-2 underline underline-offset-4 hover:text-white" href="{{ s.base }}/edit/">Add a restaurant (owner only)</a>
 <a class="py-2 underline underline-offset-4 hover:text-white" href="https://github.com/{{ s.repo }}">Source on GitHub</a>
+<button data-pause hidden type="button" class="py-2 underline underline-offset-4 hover:text-white">Pause photos</button>
 </footer>
 </body>
 </html>

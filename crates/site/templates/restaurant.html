@@ -6,12 +6,13 @@
 <div class="mx-auto grid max-w-6xl gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
 <div>
 <div class="rounded-2xl bg-card p-2.5 pb-4 text-black md:sticky md:top-6">
-{% include "panel.html" %}
+{% let gallery = true %}{% include "panel.html" %}
 <dl class="mt-4 space-y-1.5 px-1 font-mono text-xs [&_dd]:text-right [&_div]:flex [&_div]:justify-between [&_div]:gap-6 [&_dt]:uppercase">
 <div><dt>Where</dt><dd>{{ p.location }}</dd></div>
 {% if !p.r.cuisine.is_empty() %}<div><dt class="py-1">Cuisine</dt><dd class="flex flex-wrap justify-end gap-1 font-sans">{% for c in p.r.cuisine %}<a class="rounded-full border border-black/25 px-2.5 py-1 hover:border-black focus-visible:outline-2 focus-visible:outline-black" href="{{ s.base }}/?cuisine={{ c|urlencode_strict }}">{{ c }}</a>{% endfor %}</dd></div>{% endif %}
 {% if !p.date.is_empty() %}<div><dt>Last visit</dt><dd>{{ p.date }}</dd></div>{% endif %}
 <div><dt>Bill</dt><dd>{{ p.bill }}</dd></div>
+{% if !p.bills.is_empty() %}<div><dt class="py-1">Bill photos</dt><dd class="flex flex-wrap justify-end gap-1 font-sans">{% for b in p.bills %}<a class="rounded-full border border-black/25 px-2.5 py-1 hover:border-black focus-visible:outline-2 focus-visible:outline-black" href="{{ b }}">View {{ loop.index }}</a>{% endfor %}</dd></div>{% endif %}
 {% if let Some(n) = p.r.people_count %}<div><dt>People</dt><dd>{{ n }}</dd></div>{% endif %}
 {% if !p.r.best_dishes.is_empty() %}<div><dt class="shrink-0">Best dishes</dt><dd>{{ p.r.best_dishes.join(", ") }}</dd></div>{% endif %}
 </dl>

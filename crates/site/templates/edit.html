@@ -2,7 +2,9 @@
 {% block title %}Add or edit | Food Journal{% endblock %}
 {% block csp_script %} 'wasm-unsafe-eval'{% endblock %}
 {% block csp_connect %} https://photon.komoot.io{% if !s.local() %} {{ s.api_origin() }}{% endif %}{% endblock %}
-{% block head %}<meta name="robots" content="noindex"><script type="application/json" id="context">{{ s.json|safe }}</script><script type="application/json" id="cuisines">{{ cuisines|safe }}</script><script type="module" src="{{ s.edit_js }}" data-restaurants="{{ s.restaurants_json }}"></script>{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><script type="application/json" id="context">{{ s.json|safe }}</script><script type="application/json" id="cuisines">{{ cuisines|safe }}</script><script type="module" src="{{ s.edit_js }}" data-restaurants="{{ s.restaurants_json }}" data-photos="{{ s.photos_js }}"></script>{% endblock %}
+{# The Save button has the bottom of the screen on phones. #}
+{% block nav_place %}mx-auto mt-4 w-fit{% endblock %}
 {% block content %}
 <h1 class="text-5xl leading-none font-medium tracking-tight sm:text-7xl" id="title">Add a restaurant</h1>
 {% let field = "mt-1 block w-full min-w-0 rounded-lg border border-edge bg-raised px-3 py-2.5 text-base text-white placeholder:text-dim focus-visible:outline-2 focus-visible:outline-lemon user-invalid:border-cherry" %}
@@ -36,6 +38,15 @@
 <section aria-labelledby="details" class="min-w-0 space-y-5">
 <h2 id="details" class="text-3xl font-medium tracking-tight">Details</h2>
 <input type="hidden" name="version"><input type="hidden" name="coordinates"><input type="hidden" name="place_id">
+{% for (name, title, help, add) in [("photos", "Photos", "The first one is the cover. Tap a photo to crop it again.", "Add photos"), ("bills", "Bill", "Anyone can see these. Crop out names, phone numbers and card numbers.", "Add bill")] %}
+<div data-picker="{{ name }}" class="rounded-2xl border border-edge p-4">
+<h3 class="text-xl font-medium">{{ title }}</h3>
+<p class="text-sm text-dim">{{ help }}</p>
+<input type="hidden" name="{{ name }}">
+<ul class="mt-3 grid grid-cols-3 gap-3 empty:hidden sm:grid-cols-4"></ul>
+<label class="mt-3 flex min-h-14 cursor-pointer items-center justify-center rounded-xl border border-dashed border-dim font-medium hover:border-white has-focus-visible:outline-2 has-focus-visible:outline-lemon">{{ add }}<input class="sr-only" type="file" accept="image/*" multiple></label>
+</div>
+{% endfor %}
 <div>
 <label class="{{ label }}">Name<input class="{{ field }}" name="name" data-lookup required maxlength="200"></label>
 <ul data-suggestions aria-label="Matching places" class="mt-1 hidden divide-y divide-edge overflow-hidden rounded-lg border border-edge bg-raised"></ul>
@@ -52,8 +63,6 @@
 <label class="{{ label }}">Total bill (₹)<input class="{{ field }}" name="bill" inputmode="decimal" pattern="[0-9,]+([.][0-9]{1,2})?" title="Rupees, such as 3166 or 3,166.50"></label>
 <label class="{{ label }}">People<input class="{{ field }}" type="number" name="people" min="1" max="1000" step="1" inputmode="numeric"></label>
 </div>
-<label class="{{ label }}">Photo of the place<input class="{{ field }}" type="file" name="photo" accept="image/*"></label>
-<label data-remove-photo hidden class="flex items-center gap-3 text-dim"><input class="size-5" type="checkbox" name="remove_photo">Remove the current photo</label>
 </section>
 <section aria-labelledby="ratings" class="min-w-0 space-y-5">
 <div class="sticky top-0 z-10 -mt-3 mb-2 flex items-baseline justify-between gap-4 bg-page py-3">
@@ -68,11 +77,9 @@
 <label class="{{ label }}">Best dishes, one per line<textarea class="{{ field }}" name="best_dishes" rows="3" maxlength="1000"></textarea></label>
 <label class="{{ label }}">Verdict<textarea class="{{ field }}" name="verdict" rows="2" maxlength="1000"></textarea></label>
 <label class="{{ label }}">Notes<textarea class="{{ field }}" name="notes" rows="3" maxlength="20000"></textarea></label>
-<div class="flex items-center justify-between gap-4">
-<button class="{{ submit }}">Save</button>
-<a data-delete hidden class="py-2 text-cherry underline underline-offset-4">Delete restaurant</a>
-</div>
+<a data-delete hidden class="inline-block py-2 text-cherry underline underline-offset-4">Delete restaurant</a>
 </section>
+<button class="{{ submit }} sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 min-h-14 shadow-lg shadow-black sm:justify-self-end lg:col-start-2">Save</button>
 </form>
 
 <form data-op="rename-cuisine" class="hidden max-w-2xl space-y-5" autocomplete="off">
@@ -89,4 +96,25 @@
 <p>It will disappear from the site but stay in the public history on GitHub.</p>
 <button class="rounded-full bg-cherry px-6 py-3 font-semibold text-black hover:brightness-110 active:brightness-95 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Delete</button>
 </form>
+
+<dialog id="cropper" aria-labelledby="crop-title" class="m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-black text-white open:flex">
+<header class="relative z-1 flex items-center justify-between gap-4 bg-black px-4 pt-[calc(.5rem+env(safe-area-inset-top))] pb-2">
+<h2 id="crop-title" class="font-medium"></h2>
+<button data-skip type="button" class="min-h-12 px-3 font-medium text-dim hover:text-white">Cancel</button>
+</header>
+<div data-stage class="relative mx-6 my-3 min-h-0 flex-1 touch-none select-none">
+<div data-frame tabindex="0" role="application" aria-label="Crop area. Arrow keys move it, plus and minus resize it." class="absolute cursor-move border-2 border-white shadow-[0_0_0_200vmax_rgb(0_0_0/.65)] outline-lemon focus-visible:outline-2">
+<span class="pointer-events-none absolute inset-x-0 top-1/3 h-1/3 border-y border-white/30"></span><span class="pointer-events-none absolute inset-y-0 left-1/3 w-1/3 border-x border-white/30"></span>
+{% for (corner, at) in [("nw", "-top-6 -left-6 cursor-nwse-resize"), ("ne", "-top-6 -right-6 cursor-nesw-resize"), ("sw", "-bottom-6 -left-6 cursor-nesw-resize"), ("se", "-bottom-6 -right-6 cursor-nwse-resize")] %}<span data-corner="{{ corner }}" class="absolute grid size-12 place-items-center {{ at }}"><span class="pointer-events-none size-5 rounded-full border-2 border-black bg-white"></span></span>
+{% endfor %}</div>
+</div>
+<footer class="relative space-y-3 bg-black px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+<div class="flex items-center justify-between gap-2">
+<div data-ratios role="group" aria-label="Shape" class="flex rounded-full border border-edge p-1"></div>
+<button data-rotate type="button" class="min-h-12 rounded-full border border-edge px-5 font-medium hover:border-white">Rotate</button>
+</div>
+<button data-use type="button" class="min-h-14 w-full rounded-full bg-lemon px-6 text-lg font-semibold text-black disabled:opacity-50">Use photo</button>
+<button data-rest type="button" class="min-h-12 w-full font-medium text-dim underline underline-offset-4 hover:text-white">Use the rest without cropping</button>
+</footer>
+</dialog>
 {% endblock %}

@@ -20,6 +20,7 @@ pub struct Ctx {
     pub app_js: String,
     pub directory_js: String,
     pub edit_js: String,
+    pub photos_js: String,
     pub wasm: String,
     // The rest depends on the data and is filled in by `pages`.
     #[serde(skip)]
@@ -132,7 +133,8 @@ fn pills<'a>(dishes: &[&'a str], number: usize) -> Vec<Pill<'a>> {
 struct Place<'a> {
     r: &'a Restaurant,
     number: usize,
-    image: Option<String>,
+    images: Vec<String>,
+    bills: Vec<String>,
     from: &'static str,
     to: &'static str,
     pills: Vec<Pill<'a>>,
@@ -317,6 +319,8 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
             }
             slugs.insert(slug.clone(), r.id);
 
+            let urls =
+                |files: &[String]| files.iter().map(|f| format!("{base}/assets/{f}")).collect();
             let value = |id: &str| (*r.ratings.get(id)?).map(|s| f64::from(s) / 100.0);
             let rating = overall(r, &data.categories);
             let per_person = per_person_paise(r);
@@ -325,7 +329,8 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
             Place {
                 r,
                 number,
-                image: r.image.as_ref().map(|i| format!("{base}/assets/{i}")),
+                images: urls(&r.images),
+                bills: urls(&r.bills),
                 from,
                 to,
                 pills: pills(&dishes, number),
