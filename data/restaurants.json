@@ -122,7 +122,10 @@
     "external_place_id": "osm:N10051816953",
     "images": [
       "726ef22c-b114-4567-a46a-1612e1027c1f.jpg",
-      "d29302b0-b9b7-4065-8684-4a7467f06f33.jpg"
+      "d29302b0-b9b7-4065-8684-4a7467f06f33.jpg",
+      "1a4f42dc-8d5b-4185-a09c-e96ceda3904d.jpg",
+      "c957c226-6b8d-43e2-b17c-f5710e5a283e.jpg",
+      "cde99b0f-2a79-4b91-93b3-539c07e2fe5d.jpg"
     ],
     "visited_at": null,
     "bill_amount_paise": 121300,
@@ -147,8 +150,8 @@
       "waiting_time": 300
     },
     "created_at": "2026-12-29T12:00:00Z",
-    "updated_at": "2026-12-29T11:26:47.616Z",
-    "version": 2
+    "updated_at": "2026-12-29T11:56:22.300Z",
+    "version": 3
   },
   {
     "id": "2c992ca3-a87a-5ed8-808c-beed1c28a584",
