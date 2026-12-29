@@ -248,23 +248,23 @@
       "ambience": 400,
       "comfort": 400,
       "drinks": null,
-      "hospitality": 300,
+      "hospitality": 250,
       "hygiene": null,
-      "location": 500,
-      "noise": 500,
+      "location": 400,
+      "noise": 450,
       "portion": 450,
-      "quality": 500,
+      "quality": 400,
       "taste": 400,
-      "vfm": 300,
-      "waiting_time": 500
+      "vfm": 275,
+      "waiting_time": 450
     },
     "legacy_overall_rating": null,
     "source": {
       "import": "msg-krok-burgers"
     },
     "created_at": "2026-12-29T13:00:00Z",
-    "updated_at": "2026-12-29T13:00:00Z",
-    "version": 1
+    "updated_at": "2026-12-29T09:05:04.350Z",
+    "version": 2
   },
   {
     "id": "48f4e65d-738e-5313-b909-14b1a9b1d496",
