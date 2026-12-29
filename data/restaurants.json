@@ -65,11 +65,14 @@
     "images": [
       "f3fea065-c575-41ea-a21d-9178c56f7d78.jpg",
       "2ab7020d-fc2f-4c1b-a5e5-fe0008fb864d.jpg",
-      "3c83938f-d5a5-4a6a-8927-b56946463193.jpg",
       "5338b1bb-e8d2-4818-b491-3354b2df5088.jpg",
       "0cb67f26-538c-4a7c-8192-ac33860940ed.jpg",
       "98ce353d-a71b-4b86-a623-1d1e95a3d2bd.jpg",
-      "48b3f37f-22fa-4fba-ae80-4ef6dd1385bc.jpg"
+      "48b3f37f-22fa-4fba-ae80-4ef6dd1385bc.jpg",
+      "12ff776a-fb70-4db6-ba03-6be6d9e4a789.jpg",
+      "ee193767-ce50-426e-b4bb-350017401fd4.jpg",
+      "ca2402fc-7a0c-4d7a-bc0e-5ca503f0d296.jpg",
+      "1a0860ea-77bf-48e8-a89f-64628e1c7bb6.jpg"
     ],
     "visited_at": "2026-12-28",
     "bill_amount_paise": 613200,
@@ -99,8 +102,8 @@
       "waiting_time": 400
     },
     "created_at": "2026-12-29T07:53:02Z",
-    "updated_at": "2026-12-29T11:15:13.887Z",
-    "version": 3
+    "updated_at": "2026-12-29T11:47:36.652Z",
+    "version": 4
   },
   {
     "id": "2c5c2404-995d-52e6-93a5-75a35262a95c",
