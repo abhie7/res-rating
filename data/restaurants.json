@@ -27,5 +27,77 @@
     ],
     "external_place_id": "osm:N10241529218",
     "created_at": "2026-12-29T07:53:02Z"
+  },
+  {
+    "id": "2c5c2404-995d-52e6-93a5-75a35262a95c",
+    "name": "Araku",
+    "address": "968 12th Main Road, HAL 2nd Stage, Indiranagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9699145,
+    "longitude": 77.639208,
+    "cuisine": [
+      "Cafe",
+      "Experimental"
+    ],
+    "external_place_id": "osm:N10051816953",
+    "created_at": "2026-12-29T12:00:00Z"
+  },
+  {
+    "id": "2c992ca3-a87a-5ed8-808c-beed1c28a584",
+    "name": "RNR Biryani",
+    "address": "Zomato delivery",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": null,
+    "longitude": null,
+    "cuisine": [
+      "Andhra Biryani"
+    ],
+    "external_place_id": null,
+    "created_at": "2026-12-29T12:00:00Z"
+  },
+  {
+    "id": "054b1013-9002-58f1-93f8-5346e57d88f6",
+    "name": "Izanagi Japanese Restaurant",
+    "address": "311, 2nd Floor, 100 Feet Road, Indiranagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9811678,
+    "longitude": 77.6404826,
+    "cuisine": [
+      "Japanese"
+    ],
+    "external_place_id": "osm:N12158796350",
+    "created_at": "2026-12-29T12:00:00Z"
+  },
+  {
+    "id": "74b3f66a-17fc-57cc-ac51-7f2d5b02a037",
+    "name": "Brik Oven",
+    "address": "872/A, 80 Feet Road, HAL 2nd Stage, Indiranagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9799611,
+    "longitude": 77.6465523,
+    "cuisine": [
+      "Neapolitan"
+    ],
+    "external_place_id": "osm:N12521903069",
+    "created_at": "2026-12-29T12:00:00Z"
+  },
+  {
+    "id": "6be15f51-83e6-5a65-8d83-7c48c4a3d509",
+    "name": "Miller's 46 Steakhouse",
+    "address": "46 Millers Road, Vasanth Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.991491,
+    "longitude": 77.5941489,
+    "cuisine": [
+      "Steakhouse",
+      "American"
+    ],
+    "external_place_id": "osm:N660666066",
+    "created_at": "2026-12-29T12:00:00Z"
   }
 ]

@@ -34,5 +34,167 @@
     "created_at": "2026-12-29T10:00:00Z",
     "updated_at": "2026-12-29T10:00:00Z",
     "version": 1
+  },
+  {
+    "id": "190a186a-946e-54e9-b11f-51c4fbabd5c0",
+    "restaurant_id": "2c5c2404-995d-52e6-93a5-75a35262a95c",
+    "visited_at": null,
+    "bill_amount_paise": 121300,
+    "people_count": 2,
+    "best_dishes": [
+      "Pain Au Chocolat"
+    ],
+    "verdict": "Bang average everything, nothing extraordinary.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 350,
+      "drinks": 300,
+      "hospitality": 200,
+      "hygiene": 350,
+      "location": 400,
+      "noise": 400,
+      "portion": 350,
+      "quality": 350,
+      "taste": 300,
+      "vfm": 200,
+      "waiting_time": 300
+    },
+    "legacy_overall_rating": 3.25,
+    "source": {
+      "import": "msg-araku"
+    },
+    "created_at": "2026-12-29T12:00:00Z",
+    "updated_at": "2026-12-29T12:00:00Z",
+    "version": 1
+  },
+  {
+    "id": "80eedd91-438b-5c95-83ea-35ec6413d2a2",
+    "restaurant_id": "2c992ca3-a87a-5ed8-808c-beed1c28a584",
+    "visited_at": null,
+    "bill_amount_paise": 69000,
+    "people_count": 2,
+    "best_dishes": [
+      "Biryani"
+    ],
+    "verdict": "Goatesh of the Goaters",
+    "notes": "",
+    "ratings": {
+      "ambience": null,
+      "comfort": 500,
+      "drinks": null,
+      "hospitality": null,
+      "location": null,
+      "noise": null,
+      "portion": 500,
+      "quality": 500,
+      "taste": 450,
+      "vfm": 500,
+      "waiting_time": 450
+    },
+    "legacy_overall_rating": 4.8,
+    "source": {
+      "import": "msg-rnr-biryani"
+    },
+    "created_at": "2026-12-29T12:00:00Z",
+    "updated_at": "2026-12-29T12:00:00Z",
+    "version": 1
+  },
+  {
+    "id": "ce21ecaa-a547-5a3f-88d2-a405ab6ba013",
+    "restaurant_id": "054b1013-9002-58f1-93f8-5346e57d88f6",
+    "visited_at": null,
+    "bill_amount_paise": 603800,
+    "people_count": 2,
+    "best_dishes": [
+      "Sake"
+    ],
+    "verdict": "good food but expensive. Also added service charge voluntarily.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 350,
+      "drinks": 450,
+      "hospitality": 325,
+      "location": 350,
+      "noise": 375,
+      "portion": 375,
+      "quality": 400,
+      "taste": 400,
+      "vfm": 250,
+      "waiting_time": 450
+    },
+    "legacy_overall_rating": 3.75,
+    "source": {
+      "import": "msg-izanagi"
+    },
+    "created_at": "2026-12-29T12:00:00Z",
+    "updated_at": "2026-12-29T12:00:00Z",
+    "version": 1
+  },
+  {
+    "id": "45eabd00-afb1-5a4a-afac-8bde32e77121",
+    "restaurant_id": "74b3f66a-17fc-57cc-ac51-7f2d5b02a037",
+    "visited_at": null,
+    "bill_amount_paise": 283000,
+    "people_count": 2,
+    "best_dishes": [
+      "Vinaigrette Salad"
+    ],
+    "verdict": "good bread/base, drinks are weak and could be avoided. Better pizza toppings could be decided as it could be overwhelming.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 300,
+      "drinks": 300,
+      "hospitality": 400,
+      "location": 350,
+      "noise": 400,
+      "portion": 400,
+      "quality": 425,
+      "taste": 350,
+      "vfm": 400,
+      "waiting_time": 350
+    },
+    "legacy_overall_rating": 3.7,
+    "source": {
+      "import": "msg-brik-oven"
+    },
+    "created_at": "2026-12-29T12:00:00Z",
+    "updated_at": "2026-12-29T12:00:00Z",
+    "version": 1
+  },
+  {
+    "id": "e9589434-8e3f-5b2c-89cd-85d48457f3f3",
+    "restaurant_id": "6be15f51-83e6-5a65-8d83-7c48c4a3d509",
+    "visited_at": null,
+    "bill_amount_paise": 397400,
+    "people_count": 2,
+    "best_dishes": [
+      "Caesar Salad",
+      "Calamari"
+    ],
+    "verdict": "no marbelling, rubbery steak, too many veges, stale gravy, mid overall",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 300,
+      "drinks": 300,
+      "hospitality": 300,
+      "location": 300,
+      "noise": 300,
+      "portion": 400,
+      "quality": 250,
+      "taste": 325,
+      "vfm": 300,
+      "waiting_time": 400
+    },
+    "legacy_overall_rating": 3.25,
+    "source": {
+      "import": "msg-millers-46"
+    },
+    "created_at": "2026-12-29T12:00:00Z",
+    "updated_at": "2026-12-29T12:00:00Z",
+    "version": 1
   }
 ]
