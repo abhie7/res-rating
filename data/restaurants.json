@@ -756,5 +756,57 @@
     "created_at": "2026-12-29T12:03:31.186Z",
     "updated_at": "2026-12-29T12:03:31.186Z",
     "version": 1
+  },
+  {
+    "id": "0d693d6e-819c-4aa2-ba09-f557640b5559",
+    "name": "Öz by Kebapçi",
+    "address": "24 Vittal Mallya Road, Ashokanagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9716094,
+    "longitude": 77.5960305,
+    "cuisine": [
+      "Turkish",
+      "Fine Dining",
+      "Brunch"
+    ],
+    "external_place_id": "osm:N10865280923",
+    "images": [
+      "1973b404-5f93-4c60-bd13-9485dd1d45f5.jpg",
+      "f6e056ec-7c30-45bd-a5f0-cef09080c280.jpg",
+      "2548a7b5-febf-4cad-9908-91a8adcb0df8.jpg",
+      "76aa0868-e252-45f5-b183-17d3b5a402e7.jpg",
+      "33579c09-6d90-4e55-8f94-438b4a2f866d.jpg",
+      "d78126e2-0a24-4df3-bab4-c4c30987a337.jpg",
+      "63afb1ec-6b90-4557-b94f-416223f897f6.jpg",
+      "778db2ab-bd87-411a-88bd-25834f94e7df.jpg"
+    ],
+    "visited_at": "2026-11-16",
+    "bill_amount_paise": 1525300,
+    "people_count": 7,
+    "best_dishes": [
+      "Pita Bread",
+      "Turkish Coffee",
+      "Yogurt Cheesecake"
+    ],
+    "verdict": "Above average food. Extremely expensive for what it provides.",
+    "notes": "",
+    "ratings": {
+      "ambience": 375,
+      "comfort": 350,
+      "drinks": 300,
+      "hospitality": 375,
+      "hygiene": 400,
+      "location": 400,
+      "noise": 350,
+      "portion": 375,
+      "quality": 400,
+      "taste": 350,
+      "vfm": 200,
+      "waiting_time": 350
+    },
+    "created_at": "2026-12-29T12:10:39.788Z",
+    "updated_at": "2026-12-29T12:10:39.788Z",
+    "version": 1
   }
 ]
