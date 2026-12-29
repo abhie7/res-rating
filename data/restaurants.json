@@ -865,5 +865,45 @@
     "created_at": "2026-12-29T12:18:56.150Z",
     "updated_at": "2026-12-29T12:18:56.150Z",
     "version": 1
+  },
+  {
+    "id": "3f48facf-7e0e-402b-bca7-421dea2ed2d6",
+    "name": "Naru Noodle Bar",
+    "address": "105 Kengal Hanumanthaiah Road, Shantinagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9584054,
+    "longitude": 77.5928903,
+    "cuisine": [
+      "Japanese",
+      "Ramen"
+    ],
+    "external_place_id": "osm:N9924452291",
+    "visited_at": "2026-12-29",
+    "bill_amount_paise": 362300,
+    "people_count": 2,
+    "best_dishes": [
+      "Tonkotsu Ramen",
+      "Chicken Karaage w Honey Wasabi"
+    ],
+    "verdict": "Good, but a bit overhyped. It wasn't worth the effort it took to book it.",
+    "notes": "",
+    "ratings": {
+      "ambience": 450,
+      "comfort": 300,
+      "drinks": null,
+      "hospitality": 425,
+      "hygiene": 400,
+      "location": 300,
+      "noise": 350,
+      "portion": 400,
+      "quality": 450,
+      "taste": 425,
+      "vfm": 400,
+      "waiting_time": 400
+    },
+    "created_at": "2026-12-29T16:14:25.775Z",
+    "updated_at": "2026-12-29T16:14:25.775Z",
+    "version": 1
   }
 ]
