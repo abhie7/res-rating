@@ -559,7 +559,11 @@
     ],
     "external_place_id": "osm:N9738067183",
     "images": [
-      "cb66df29-5b73-4e3a-8cec-264b5cde195a.jpg"
+      "cb66df29-5b73-4e3a-8cec-264b5cde195a.jpg",
+      "7e76093d-ca95-46c6-b774-51af3898d642.jpg",
+      "d31fe82a-b6c0-40c5-ae29-b14d7c284128.jpg",
+      "d2aff815-9c08-4cb4-84da-0374febbcdba.jpg",
+      "f8712249-53a5-45d8-a9a8-5734f36e0b86.jpg"
     ],
     "visited_at": "2026-08-24",
     "bill_amount_paise": 635300,
@@ -587,7 +591,7 @@
       "drinks": "Insufficient sample size"
     },
     "created_at": "2026-12-29T13:00:00Z",
-    "updated_at": "2026-12-29T10:40:34.906Z",
-    "version": 4
+    "updated_at": "2026-12-29T11:12:49.162Z",
+    "version": 5
   }
 ]
