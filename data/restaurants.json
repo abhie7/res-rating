@@ -510,7 +510,8 @@
     "longitude": 77.60671,
     "cuisine": [
       "Multi-cuisine",
-      "Bar"
+      "Bar",
+      "Pub"
     ],
     "external_place_id": "osm:N9144230969",
     "visited_at": null,
@@ -534,8 +535,8 @@
       "waiting_time": 450
     },
     "created_at": "2026-12-29T13:00:00Z",
-    "updated_at": "2026-12-29T13:00:00Z",
-    "version": 1
+    "updated_at": "2026-12-29T11:28:34.760Z",
+    "version": 2
   },
   {
     "id": "a03dd540-e55f-5356-b874-6e0c5647ae02",
