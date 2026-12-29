@@ -541,9 +541,12 @@
     "cuisine": [
       "Brazilian",
       "Wine",
-      "Drinks"
+      "Drinks",
+      "Steakhouse",
+      "Fine Dining"
     ],
     "external_place_id": "osm:N9738067183",
+    "image": "cb66df29-5b73-4e3a-8cec-264b5cde195a.jpg",
     "visited_at": "2026-08-24",
     "bill_amount_paise": 635300,
     "people_count": 5,
@@ -557,12 +560,12 @@
       "comfort": 350,
       "drinks": 350,
       "hospitality": 400,
-      "hygiene": null,
+      "hygiene": 400,
       "location": 400,
       "noise": 400,
       "portion": 450,
       "quality": 450,
-      "taste": 450,
+      "taste": 425,
       "vfm": 300,
       "waiting_time": 400
     },
@@ -570,7 +573,7 @@
       "drinks": "Insufficient sample size"
     },
     "created_at": "2026-12-29T13:00:00Z",
-    "updated_at": "2026-12-29T09:13:54.813Z",
-    "version": 3
+    "updated_at": "2026-12-29T10:40:34.906Z",
+    "version": 4
   }
 ]
