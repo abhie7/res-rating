@@ -52,7 +52,7 @@ pub struct Visit {
     pub ratings: BTreeMap<String, Option<i16>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub rating_comments: BTreeMap<String, String>,
-    /// Overall score typed by hand in an old message. Never recalculated.
+    /// Overall score chosen by hand. It counts instead of the calculated one.
     pub legacy_overall_rating: Option<f64>,
     pub source: Source,
     pub created_at: String,

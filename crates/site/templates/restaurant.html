@@ -22,7 +22,8 @@
 </div>
 <p class="mt-3 flex flex-wrap gap-x-5 text-sm text-dim">
 {% if let (Some(lat), Some(lon)) = (p.r.latitude, p.r.longitude) %}<a class="{{ action }}" href="https://www.openstreetmap.org/?mlat={{ lat }}&amp;mlon={{ lon }}#map=18/{{ lat }}/{{ lon }}">Map</a>{% endif %}
-<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=add-visit&amp;restaurant={{ p.r.id }}">Rate a visit</a>
+{% if let Some(m) = p.visits.first() %}<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=edit-visit&amp;id={{ m.v.id }}">Edit ratings</a>{% endif %}
+<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=add-visit&amp;restaurant={{ p.r.id }}">Rate {% if p.visits.is_empty() %}a{% else %}another{% endif %} visit</a>
 <a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=edit-restaurant&amp;id={{ p.r.id }}">Edit details or photo</a>
 {% if p.visits.is_empty() %}<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=delete-record&amp;id={{ p.r.id }}">Delete</a>{% endif %}
 </p>
@@ -32,7 +33,7 @@
 <h2 class="flex flex-wrap justify-between gap-x-6 font-mono text-sm text-dim"><span>{{ m.date }}</span><span>{{ m.out_of_five() }}</span></h2>
 {% if !m.v.verdict.is_empty() %}<p class="mt-4 max-w-[40ch] text-2xl leading-snug whitespace-pre-line text-pretty sm:text-3xl">{{ m.v.verdict }}</p>{% endif %}
 <dl class="mt-8 space-y-2.5">{% for l in m.ratings %}{% include "score.html" %}{% endfor %}</dl>
-{% if let Some(written) = m.v.legacy_overall_rating %}{% if m.differs %}<p class="mt-4 max-w-[60ch] text-dim">I gave {{ written }} overall at the time. The category scores average {{ m.calculated }}.</p>{% endif %}{% endif %}
+{% if let Some(written) = m.v.legacy_overall_rating %}{% if m.differs %}<p class="mt-4 max-w-[60ch] text-dim">I gave {{ written }} overall. The category scores average {{ m.calculated }}.</p>{% endif %}{% endif %}
 <dl class="mt-8 flex flex-wrap gap-x-10 gap-y-3">
 <div><dt class="text-sm text-dim">Bill</dt><dd class="text-xl">{{ m.bill }}</dd></div>
 <div><dt class="text-sm text-dim">People</dt><dd class="text-xl">{% if let Some(n) = m.v.people_count %}{{ n }}{% else %}–{% endif %}</dd></div>
@@ -41,7 +42,7 @@
 </dl>
 {% if !m.v.notes.is_empty() %}<p class="mt-8 max-w-[65ch] text-lg whitespace-pre-line">{{ m.v.notes }}</p>{% endif %}
 <p class="mt-6 flex flex-wrap gap-x-5 text-sm text-dim">
-<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=edit-visit&amp;id={{ m.v.id }}">Edit visit</a>
+<a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=edit-visit&amp;id={{ m.v.id }}">Edit ratings</a>
 <a data-owner hidden class="{{ action }}" href="{{ s.base }}/edit/?op=delete-record&amp;id={{ m.v.id }}">Delete visit</a>
 </p>
 </article>

@@ -109,9 +109,9 @@ pub fn validate(data: &Dataset) -> Vec<String> {
             fail("number of people must be at least 1".into());
         }
         if v.legacy_overall_rating
-            .is_some_and(|r| !(r > 0.0 && r <= 5.0))
+            .is_some_and(|r| !(-5.0..=5.0).contains(&r))
         {
-            fail("overall rating must be above 0 and at most 5".into());
+            fail("overall rating must be from -5 to 5".into());
         }
         for (id, score) in &v.ratings {
             if !category_ids.contains(id.as_str()) {

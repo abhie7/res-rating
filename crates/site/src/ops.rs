@@ -240,6 +240,11 @@ fn describe_visit(v: &mut Visit, f: &Form) -> Result<()> {
     v.visited_at = f.optional("visited_at", date)?;
     v.bill_amount_paise = f.optional("bill", paise)?;
     v.people_count = f.optional("people", people)?;
+    v.legacy_overall_rating = f
+        .optional("overall", score)
+        .map_err(|e| format!("Overall: {e}"))?
+        .flatten()
+        .map(|h| f64::from(h) / 100.0);
     v.best_dishes = list(f.get("best_dishes"), &['\n']);
     v.verdict = f.get("verdict").into();
     v.notes = f.get("notes").into();
@@ -492,7 +497,12 @@ mod tests {
             .insert("taste".into(), "Salty".into());
         d.visits[0].legacy_overall_rating = Some(4.0);
 
-        let edit = [("id", VISIT), ("version", "1"), ("rating:taste", "4")];
+        let edit = [
+            ("id", VISIT),
+            ("version", "1"),
+            ("rating:taste", "4"),
+            ("overall", "4.5"),
+        ];
         run(&mut d, "edit-visit", &edit, &[]).unwrap();
         let v = &d.visits[0];
         assert_eq!(
@@ -501,11 +511,14 @@ mod tests {
         );
         assert!(!v.ratings.contains_key("hygiene"));
         assert_eq!(v.rating_comments["taste"], "Salty");
-        assert_eq!(v.legacy_overall_rating, Some(4.0));
+        assert_eq!(v.legacy_overall_rating, Some(4.5));
         let stale = run(&mut d, "edit-visit", &edit, &[]).unwrap_err();
         assert!(stale.contains("somewhere else"));
         let same = run(&mut d, "edit-visit", &edit, &[("version", "2")]).unwrap_err();
         assert!(same.contains("Nothing has changed"));
+        let average = [("version", "2"), ("overall", "")];
+        run(&mut d, "edit-visit", &edit, &average).unwrap();
+        assert_eq!(d.visits[0].legacy_overall_rating, None);
 
         let place = d.restaurants[0].id.to_string();
         let edit = [("id", place.as_str()), ("name", "Kopitiam")];

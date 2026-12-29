@@ -6,7 +6,7 @@
 <section>
 <h2 class="mb-2 text-2xl font-medium">How ratings work</h2>
 <p>Each visit is scored out of 5 on {{ categories.len() }} things: {% for c in categories %}{{ c.name }}{% if !loop.last %}, {% endif %}{% endfor %}. Anything that doesn't apply is marked NA and left out.</p>
-<p class="mt-3">The overall rating is the average of those scores. Older reviews keep the overall rating I wrote at the time. A restaurant's rating is the average of its visits.</p>
+<p class="mt-3">The overall rating is the average of those scores. Sometimes I give my own overall rating instead. A restaurant's rating is the average of its visits.</p>
 </section>
 <section>
 <h2 class="mb-2 text-2xl font-medium">Reading offline</h2>

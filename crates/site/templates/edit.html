@@ -33,6 +33,7 @@
 <p id="message" role="status" class="mb-6 hidden max-w-[65ch] rounded-xl border border-edge p-4"></p>
 
 <form data-op="edit-restaurant" class="hidden max-w-2xl space-y-5" autocomplete="off">
+<div class="rounded-2xl border border-edge p-4"><h2 class="text-2xl font-medium">Ratings</h2><p class="text-dim">Ratings, bill, dishes and verdict belong to each visit.</p><ul data-visits class="mt-1"></ul></div>
 <div>
 <label class="{{ label }}">Name<input class="{{ field }}" name="name" data-lookup required maxlength="200"></label>
 <ul data-suggestions aria-label="Matching places" class="mt-1 hidden divide-y divide-edge overflow-hidden rounded-lg border border-edge bg-raised"></ul>
@@ -85,6 +86,8 @@
 {% endfor %}
 </div>
 </fieldset>
+<div><label class="{{ label }}">Overall<input class="{{ field }}" type="number" name="overall" min="-5" max="5" step="0.01" inputmode="decimal" placeholder="Average of the ratings above" aria-describedby="{{ op }}-overall"></label>
+<p id="{{ op }}-overall" class="mt-1 text-sm text-dim">Leave blank to use the average. A number here is shown instead.</p></div>
 <label class="{{ label }}">Best dishes, one per line<textarea class="{{ field }}" name="best_dishes" rows="3" maxlength="1000"></textarea></label>
 <label class="{{ label }}">Verdict<textarea class="{{ field }}" name="verdict" rows="2" maxlength="1000"></textarea></label>
 <label class="{{ label }}">Notes<textarea class="{{ field }}" name="notes" rows="4" maxlength="20000"></textarea></label>

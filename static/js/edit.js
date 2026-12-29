@@ -134,6 +134,31 @@ async function saveDraft() {
   }
 }
 
+/** Links from a restaurant's details to its ratings. */
+function showVisits({ id: restaurant }) {
+  const links = visits
+    .filter((v) => v.restaurant_id === restaurant)
+    .sort((a, b) => (b.visited_at ?? '').localeCompare(a.visited_at ?? ''))
+    .map((v) => {
+      const date = v.visited_at
+        ? new Date(v.visited_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+        : 'date not recorded';
+      return [`Edit ratings, ${date}`, { op: 'edit-visit', id: v.id }];
+    });
+  links.push([links.length ? 'Rate another visit' : 'Rate a visit', { op: 'add-visit', restaurant }]);
+  form.querySelector('[data-visits]').replaceChildren(
+    ...links.map(([text, query]) => {
+      const link = document.createElement('a');
+      link.className = 'inline-block py-2 underline underline-offset-4';
+      link.href = `?${new URLSearchParams(query)}`;
+      link.textContent = text;
+      const row = document.createElement('li');
+      row.append(link);
+      return row;
+    }),
+  );
+}
+
 /** Starting values of the form, or null if there is no such record. */
 function prepare() {
   if (op === 'rename-cuisine') {
@@ -149,6 +174,7 @@ function prepare() {
   if (op === 'edit-restaurant' && restaurant) {
     title = restaurant.name;
     form.querySelector('[data-remove-photo]').hidden = !restaurant.image;
+    showVisits(restaurant);
     return {
       name: title,
       address: restaurant.address,
@@ -167,6 +193,7 @@ function prepare() {
       visited_at: visit.visited_at ?? '',
       bill: visit.bill_amount_paise === null ? '' : String(visit.bill_amount_paise / 100),
       people: String(visit.people_count ?? ''),
+      overall: String(visit.legacy_overall_rating ?? ''),
       best_dishes: visit.best_dishes.join('\n'),
       verdict: visit.verdict,
       notes: visit.notes,
@@ -713,7 +740,7 @@ function showNewPlace() {
 async function start() {
   if (!form) return location.replace(location.pathname);
   document.getElementById('title').textContent =
-    { 'edit-visit': 'Edit visit', 'edit-restaurant': 'Edit restaurant', 'rename-cuisine': 'Rename a cuisine', 'delete-record': 'Delete' }[op] ??
+    { 'edit-visit': 'Edit ratings', 'edit-restaurant': 'Edit restaurant', 'rename-cuisine': 'Rename a cuisine', 'delete-record': 'Delete' }[op] ??
     'Add a review';
   const original = prepare();
   if (!original) {
