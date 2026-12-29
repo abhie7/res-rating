@@ -808,5 +808,62 @@
     "created_at": "2026-12-29T12:10:39.788Z",
     "updated_at": "2026-12-29T12:10:39.788Z",
     "version": 1
+  },
+  {
+    "id": "06709019-8f78-4941-800b-311d61dca991",
+    "name": "Communiti",
+    "address": "67 Residency Road, Ashok Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9724329,
+    "longitude": 77.6082882,
+    "cuisine": [
+      "Multi-cuisine",
+      "Pub",
+      "Bar",
+      "Pizza",
+      "Craft Beer",
+      "Drinks"
+    ],
+    "external_place_id": "osm:N9540035553",
+    "images": [
+      "d4cff08c-cdc9-414d-9089-fcbb57138f3b.jpg",
+      "5b3d31d2-0dab-43b3-a6fa-52d985f9a5a1.jpg",
+      "68a59174-3941-4930-8d88-67134249b4e0.jpg",
+      "ae302607-376d-4ae6-bb9f-e4622bd4c324.jpg",
+      "0d4708c5-d357-459d-ac72-3f15f1c8162a.jpg",
+      "3aa11890-acc9-4bb7-b9e8-bab5a9da5c37.jpg",
+      "6834aa48-4193-4dbb-b70b-7ecf11880435.jpg",
+      "350230d1-cec6-439b-b089-1751c31f3609.jpg",
+      "8fdff654-924f-455d-a978-36241978ea6a.jpg",
+      "4c7d276b-028f-4759-8c9a-1653afec88b3.jpg"
+    ],
+    "visited_at": "2026-11-05",
+    "bill_amount_paise": 353000,
+    "people_count": 2,
+    "best_dishes": [
+      "Beer Mimosa",
+      "Tres Leches",
+      "Daiquiri"
+    ],
+    "verdict": "Amazing for drinks, not so much for food. Great interior and aesthetics.",
+    "notes": "",
+    "ratings": {
+      "ambience": 400,
+      "comfort": 375,
+      "drinks": 425,
+      "hospitality": 400,
+      "hygiene": 400,
+      "location": 400,
+      "noise": 300,
+      "portion": 400,
+      "quality": 400,
+      "taste": 350,
+      "vfm": 400,
+      "waiting_time": 400
+    },
+    "created_at": "2026-12-29T12:18:56.150Z",
+    "updated_at": "2026-12-29T12:18:56.150Z",
+    "version": 1
   }
 ]
