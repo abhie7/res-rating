@@ -1,0 +1,76 @@
+{
+  "categories": [
+    {
+      "id": "taste",
+      "name": "Taste",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "drinks",
+      "name": "Drinks",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "quality",
+      "name": "Quality",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "portion",
+      "name": "Portion",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "ambience",
+      "name": "Ambience",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "hospitality",
+      "name": "Hospitality",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "location",
+      "name": "Location",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "comfort",
+      "name": "Comfort",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "noise",
+      "name": "Noise",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "waiting_time",
+      "name": "Waiting Time",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "hygiene",
+      "name": "Hygiene",
+      "weight": 1,
+      "enabled": true
+    },
+    {
+      "id": "vfm",
+      "name": "VFM",
+      "weight": 1,
+      "enabled": true
+    }
+  ]
+}
