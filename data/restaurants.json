@@ -443,8 +443,19 @@
       "Bar"
     ],
     "external_place_id": "osm:N13468335074",
+    "images": [
+      "58c71f43-4d40-458e-98c8-a84567b809a6.jpg",
+      "a1363e4a-2a8f-4cb0-b981-e7ed3408ad90.jpg",
+      "d27e9fc4-eec5-45ca-8104-1ab84b4137bb.jpg",
+      "bd3b2155-61c2-4634-bd20-9ccea5c1a44f.jpg",
+      "d13fc57d-73a1-4783-8421-48eedaf8903b.jpg",
+      "8b28bc73-33a0-4352-a5c3-16129b67def0.jpg",
+      "2b47801b-f9ab-496a-b155-cd5caa37efe1.jpg",
+      "63ee02d5-89ca-483f-b740-2d447f52322d.jpg",
+      "872715cd-c48e-4861-adda-16db8b4bf7f0.jpg"
+    ],
     "visited_at": null,
-    "bill_amount_paise": 928900,
+    "bill_amount_paise": 1050000,
     "people_count": 5,
     "best_dishes": [
       "Avo Salad",
@@ -469,8 +480,8 @@
       "waiting_time": 400
     },
     "created_at": "2026-12-29T13:00:00Z",
-    "updated_at": "2026-12-29T13:00:00Z",
-    "version": 1
+    "updated_at": "2026-12-29T11:18:14.110Z",
+    "version": 2
   },
   {
     "id": "b1c289a6-d9e6-5555-a629-7a0397d90696",
