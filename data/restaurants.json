@@ -292,7 +292,11 @@
     "longitude": 77.6068454,
     "cuisine": [
       "Tibetan",
-      "Asian"
+      "Asian",
+      "Southeast Asian",
+      "Indonesian",
+      "Dim Sum",
+      "Noodles"
     ],
     "external_place_id": "osm:N9144230968",
     "visited_at": null,
@@ -318,8 +322,8 @@
       "waiting_time": 500
     },
     "created_at": "2026-12-29T13:00:00Z",
-    "updated_at": "2026-12-29T13:00:00Z",
-    "version": 1
+    "updated_at": "2026-12-29T10:33:54.325Z",
+    "version": 2
   },
   {
     "id": "9c13542f-0c8c-5aa1-8584-58d206d87b47",
