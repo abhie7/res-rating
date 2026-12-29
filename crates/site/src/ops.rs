@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use domain::{Dataset, Restaurant, Source, Uuid, Visit, is_date, normalize, stable_id};
 
-use crate::Result;
+use crate::{Result, cuisines::GROUPS};
 
 /// Form values by field name. Blank means empty.
 pub struct Form(pub HashMap<String, String>);
@@ -42,6 +42,26 @@ fn list(s: &str, separators: &[char]) -> Vec<String> {
         .map(|x| x.trim().to_string())
         .filter(|x| !x.is_empty())
         .collect()
+}
+
+/// Tidies cuisine names: known ones keep their usual spelling and none appears twice.
+fn cuisines(data: &Dataset, names: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for name in names {
+        let same = |other: &&str| normalize(other) == normalize(&name);
+        let used = data.restaurants.iter().flat_map(|r| &r.cuisine);
+        let listed = GROUPS.iter().flat_map(|(_, names)| names.iter().copied());
+        let name = used
+            .map(String::as_str)
+            .chain(listed)
+            .find(same)
+            .unwrap_or(&name)
+            .to_string();
+        if !out.contains(&name) {
+            out.push(name);
+        }
+    }
+    out
 }
 
 fn uuid(s: &str) -> Result<Uuid> {
@@ -134,12 +154,12 @@ fn restaurant_name(data: &Dataset, id: Uuid) -> String {
 }
 
 /// Fills in everything about a restaurant except its photo, which is handled by the caller.
-fn describe(r: &mut Restaurant, f: &Form, name_field: &str) -> Result<()> {
+fn describe(r: &mut Restaurant, f: &Form, name_field: &str, cuisine: Vec<String>) -> Result<()> {
     r.name = f.required(name_field, "Name")?.into();
     r.address = f.required("address", "Address")?.into();
     r.city = f.required("city", "City")?.into();
     r.country = f.required("country", "Country")?.into();
-    r.cuisine = list(f.get("cuisine"), &[',', '\n']);
+    r.cuisine = cuisine;
     (r.latitude, r.longitude) = coordinates(f.get("coordinates"))?;
     r.external_place_id = f.optional("place_id", |s| Ok(s.to_string()))?;
     Ok(())
@@ -157,6 +177,7 @@ fn add_visit(data: &mut Dataset, f: &Form, now: &str) -> Result<Done> {
 
     let wanted = f.required("restaurant", "Restaurant")?;
     let photo = f.optional("photo", |s| Ok(s.to_string()))?;
+    let cuisine = cuisines(data, list(f.get("cuisine"), &[',', '\n']));
     let same = |r: &Restaurant| match wanted.parse::<Uuid>() {
         Ok(id) => r.id == id,
         Err(_) => {
@@ -185,7 +206,7 @@ fn add_visit(data: &mut Dataset, f: &Form, now: &str) -> Result<Done> {
             image: photo,
             created_at: now.into(),
         };
-        describe(&mut r, f, "restaurant")?;
+        describe(&mut r, f, "restaurant", cuisine)?;
         data.restaurants.push(r);
         stable_id("restaurant", &id.to_string())
     };
@@ -258,13 +279,14 @@ fn edit_visit(data: &mut Dataset, f: &Form, now: &str) -> Result<Done> {
 
 fn edit_restaurant(data: &mut Dataset, f: &Form) -> Result<Done> {
     let id = uuid(f.required("id", "ID")?)?;
+    let cuisine = cuisines(data, list(f.get("cuisine"), &[',', '\n']));
     let r = data
         .restaurants
         .iter_mut()
         .find(|r| r.id == id)
         .ok_or("That restaurant no longer exists.")?;
     let before = r.clone();
-    describe(r, f, "name")?;
+    describe(r, f, "name", cuisine)?;
     if let Some(photo) = f.optional("photo", |s| Ok(s.to_string()))? {
         r.image = Some(photo);
     } else if !f.get("remove_photo").is_empty() {
@@ -276,6 +298,44 @@ fn edit_restaurant(data: &mut Dataset, f: &Form) -> Result<Done> {
     Ok(Done {
         message: format!("Edit restaurant: {}", r.name),
         restaurant: Some(id),
+    })
+}
+
+/// Renames a cuisine everywhere. Taking the name of another one merges the two.
+fn rename_cuisine(data: &mut Dataset, f: &Form) -> Result<Done> {
+    let from = f.required("from", "Cuisine")?;
+    let to = f.required("to", "New name")?;
+    if to.contains([',', '\n']) {
+        return Err("Use one name, without commas.".into());
+    }
+    if from == to {
+        return Err("Nothing has changed yet.".into());
+    }
+    let to = data
+        .restaurants
+        .iter()
+        .flat_map(|r| &r.cuisine)
+        .find(|c| *c != from && normalize(c) == normalize(to))
+        .map_or(to, String::as_str)
+        .to_string();
+    let mut found = false;
+    for r in &mut data.restaurants {
+        let Some(at) = r.cuisine.iter().position(|c| c == from) else {
+            continue;
+        };
+        found = true;
+        if r.cuisine.contains(&to) {
+            r.cuisine.remove(at);
+        } else {
+            r.cuisine[at].clone_from(&to);
+        }
+    }
+    if !found {
+        return Err(format!("No restaurant uses \"{from}\" any more."));
+    }
+    Ok(Done {
+        message: format!("Rename cuisine: {from} to {to}"),
+        restaurant: None,
     })
 }
 
@@ -309,6 +369,7 @@ pub fn apply(data: &mut Dataset, op: &str, form: &Form, now: &str) -> Result<Don
         "add-visit" => add_visit(data, form, now),
         "edit-visit" => edit_visit(data, form, now),
         "edit-restaurant" => edit_restaurant(data, form),
+        "rename-cuisine" => rename_cuisine(data, form),
         "delete-record" => delete(data, form),
         _ => Err(format!("Unknown change \"{op}\".")),
     }?;
@@ -471,6 +532,27 @@ mod tests {
         run(&mut d, "delete-record", &[edit[0]], &[]).unwrap();
         assert!(run(&mut d, "delete-record", &[edit[0]], &[]).is_err());
         assert!(d.restaurants.is_empty());
+    }
+
+    #[test]
+    fn cuisines_are_tidied_renamed_and_merged() {
+        let mut d = empty();
+        let named = [("cuisine", "cafe, tex mex, Cafe, My Own")];
+        run(&mut d, "add-visit", &NEW, &named).unwrap();
+        assert_eq!(d.restaurants[0].cuisine, ["Cafe", "Tex-Mex", "My Own"]);
+
+        let mut rename = |from, to| {
+            run(&mut d, "rename-cuisine", &[("from", from), ("to", to)], &[])
+                .map(|_| d.restaurants[0].cuisine.clone())
+        };
+        assert_eq!(
+            rename("My Own", "Home Food").unwrap(),
+            ["Cafe", "Tex-Mex", "Home Food"]
+        );
+        assert_eq!(rename("Home Food", "cafe").unwrap(), ["Cafe", "Tex-Mex"]);
+        assert_eq!(rename("Cafe", "CAFE").unwrap(), ["CAFE", "Tex-Mex"]);
+        assert!(rename("Gone", "X").unwrap_err().contains("any more"));
+        assert!(rename("CAFE", "A, B").unwrap_err().contains("one name"));
     }
 
     #[test]

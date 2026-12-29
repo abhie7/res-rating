@@ -9,7 +9,7 @@
 {% include "panel.html" %}
 <dl class="mt-4 space-y-1.5 px-1 font-mono text-xs [&_dd]:text-right [&_div]:flex [&_div]:justify-between [&_div]:gap-6 [&_dt]:uppercase">
 <div><dt>Where</dt><dd>{{ p.location }}</dd></div>
-{% if !p.cuisine.is_empty() %}<div><dt>Cuisine</dt><dd>{{ p.cuisine }}</dd></div>{% endif %}
+{% if !p.r.cuisine.is_empty() %}<div><dt class="py-1">Cuisine</dt><dd class="flex flex-wrap justify-end gap-1 font-sans">{% for c in p.r.cuisine %}<a class="rounded-full border border-black/25 px-2.5 py-1 hover:border-black focus-visible:outline-2 focus-visible:outline-black" href="{{ s.base }}/?cuisine={{ c|urlencode_strict }}">{{ c }}</a>{% endfor %}</dd></div>{% endif %}
 <div><dt>Average bill</dt><dd>{{ p.average_bill }}</dd></div>
 {% if !p.dishes.is_empty() %}<div><dt class="shrink-0">Best dishes</dt><dd>{{ p.dishes.join(", ") }}</dd></div>{% endif %}
 </dl>

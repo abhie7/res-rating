@@ -1,6 +1,7 @@
 //! The journal itself: applying changes and drawing pages. No files and no network, so the
 //! same code runs in the build and, as WebAssembly, in the owner's browser.
 
+mod cuisines;
 mod ops;
 mod render;
 mod save;

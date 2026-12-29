@@ -9,7 +9,7 @@ use domain::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{Result, hash};
+use crate::{Result, cuisines::GROUPS, hash};
 
 /// Addresses of the fixed files, decided when the site is built.
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -146,7 +146,6 @@ struct Place<'a> {
     summary: Vec<Line<'a>>,
     url: String,
     location: String,
-    cuisine: String,
     rating: Option<f64>,
     score: String,
     visits: Vec<Meal<'a>>,
@@ -233,7 +232,8 @@ struct Index<'a> {
     average: String,
     has_average: bool,
     places: &'a [Place<'a>],
-    cuisines: BTreeSet<&'a str>,
+    /// Most used first, with the number of places.
+    cuisines: Vec<(&'a str, usize)>,
     cities: BTreeSet<&'a str>,
 }
 
@@ -264,6 +264,7 @@ struct About<'a> {
 #[template(path = "edit.html")]
 struct Edit<'a> {
     s: &'a Ctx,
+    cuisines: String,
     categories: Vec<&'a Category>,
 }
 
@@ -436,7 +437,6 @@ fn places<'a>(data: &'a Dataset, base: &str) -> Vec<Place<'a>> {
                 } else {
                     format!("{}, {}", r.address, r.city)
                 },
-                cuisine: r.cuisine.join(", "),
                 rating,
                 score: score(rating),
                 per_person,
@@ -585,6 +585,12 @@ pub fn pages(data: &Dataset, mut s: Ctx) -> Result<Site> {
             .iter()
             .filter_map(|v| visit_rating(v, &data.categories)),
     );
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for c in data.restaurants.iter().flat_map(|r| &r.cuisine) {
+        *counts.entry(c).or_default() += 1;
+    }
+    let mut used: Vec<_> = counts.into_iter().collect();
+    used.sort_by_key(|(_, n)| std::cmp::Reverse(*n)); // stable, so ties stay alphabetical
     page(
         "index.html",
         &Index {
@@ -594,10 +600,7 @@ pub fn pages(data: &Dataset, mut s: Ctx) -> Result<Site> {
             average: score(average),
             has_average: average.is_some(),
             places: &places,
-            cuisines: places
-                .iter()
-                .flat_map(|p| p.r.cuisine.iter().map(String::as_str))
-                .collect(),
+            cuisines: used,
             cities: places.iter().map(|p| p.r.city.as_str()).collect(),
         },
     )?;
@@ -639,7 +642,14 @@ pub fn pages(data: &Dataset, mut s: Ctx) -> Result<Site> {
             categories: categories.clone(),
         },
     )?;
-    page("edit/index.html", &Edit { s: &s, categories })?;
+    page(
+        "edit/index.html",
+        &Edit {
+            s: &s,
+            cuisines: serde_json::to_string(&GROUPS).map_err(text)?,
+            categories,
+        },
+    )?;
     page("404.html", &NotFound { s: &s })?;
 
     Ok(Site {

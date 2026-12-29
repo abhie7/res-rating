@@ -1,0 +1,7 @@
+<div data-cuisines class="relative">
+<label class="{{ label }}">Cuisine<input class="{{ field }}" data-search type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" autocapitalize="words" maxlength="40" placeholder="Search or add your own"></label>
+<input type="hidden" name="cuisine">
+<div data-options role="listbox" aria-label="Cuisines" aria-multiselectable="true" class="absolute inset-x-0 z-20 mt-1 hidden max-h-72 overflow-y-auto overscroll-contain rounded-lg border border-edge bg-raised pb-1 shadow-2xl shadow-black"></div>
+<ul data-chosen aria-label="Chosen cuisines" class="mt-2 flex flex-wrap gap-2 empty:hidden"></ul>
+<a class="mt-1 inline-block py-2 text-sm text-dim underline underline-offset-4 hover:text-white" href="?op=rename-cuisine">Rename a cuisine</a>
+</div>

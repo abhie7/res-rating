@@ -16,7 +16,7 @@ const atMost = (value, max) => !max || (value !== '' && Number(value) <= Number(
 function matches({ dataset: d }, f) {
   return (
     fold(f.q ?? '').split(' ').every((word) => texts.get(d.id)?.includes(word)) &&
-    (!f.cuisine || d.cuisine.split('|').includes(f.cuisine)) &&
+    (!f.cuisines.length || d.cuisine.split('|').some((c) => f.cuisines.includes(c))) &&
     (!f.city || d.city === f.city) &&
     atLeast(d.rating, f.min) &&
     atMost(d.rating, f.max) &&
@@ -37,7 +37,9 @@ function compare(key, direction) {
 }
 
 function update() {
-  const filters = Object.fromEntries([...new FormData(form)].filter(([, v]) => v !== ''));
+  const entries = [...new FormData(form)].filter(([, v]) => v !== '');
+  const filters = Object.fromEntries(entries);
+  filters.cuisines = entries.filter(([name]) => name === 'cuisine').map(([, v]) => v);
   const shown = rows.filter((row) => {
     row.hidden = !matches(row, filters);
     return !row.hidden;
@@ -46,18 +48,21 @@ function update() {
 
   document.getElementById('count').textContent = `${shown} shown`;
   document.getElementById('empty').classList.toggle('hidden', shown > 0);
-  const { q, sort, ...rest } = filters;
+  const { q, sort, cuisine, cuisines, ...rest } = filters; // these show for themselves
   const active = Object.keys(rest).length;
   document.getElementById('active').textContent = active ? `(${active} on)` : '';
 
-  const query = new URLSearchParams(filters);
+  const query = new URLSearchParams(entries);
   if (sort === 'rating-desc') query.delete('sort');
   history.replaceState(null, '', query.size ? `?${query}` : location.pathname);
 }
 
 for (const [name, value] of new URLSearchParams(location.search)) {
   const field = form.elements[name];
-  if (name === 'dishes') field.checked = true;
+  if (name === 'cuisine') {
+    const box = form.querySelector(`[name="cuisine"][value="${CSS.escape(value)}"]`);
+    if (box) box.checked = true;
+  } else if (name === 'dishes') field.checked = true;
   else if (field) field.value = value;
 }
 if (!form.elements.sort.value) form.elements.sort.value = 'rating-desc';

@@ -26,9 +26,8 @@
 </div>
 <fieldset class="relative -mx-4 min-w-0 mt-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
 <legend class="sr-only">Cuisine</legend>
-<div class="flex">
-<label><input class="peer sr-only" type="radio" name="cuisine" value="" checked><span class="{{ pill }}">All</span></label>
-{% for c in cuisines %}<label><input class="peer sr-only" type="radio" name="cuisine" value="{{ c }}"><span class="{{ pill }}">{{ c }}</span></label>
+<div class="flex sm:flex-wrap">
+{% for (c, n) in cuisines %}<label><input class="peer sr-only" type="checkbox" name="cuisine" value="{{ c }}"><span class="{{ pill }}">{{ c }} <span class="font-mono text-xs opacity-70">{{ n }}</span></span></label>
 {% endfor %}
 </div>
 </fieldset>
@@ -65,7 +64,8 @@
 <h2 class="min-w-0 break-words text-balance group-hover:underline decoration-2 underline-offset-4">{{ p.r.name }}</h2>
 {% if p.rating.is_some() %}<p class="shrink-0"><span class="sr-only">Rated </span>{{ p.score }}</p>{% endif %}
 </div>
-<p class="mt-1.5 px-1 text-sm text-faint">{{ p.location }}{% if !p.cuisine.is_empty() %}<br>{{ p.cuisine }}{% endif %}</p>
+<p class="mt-1.5 px-1 text-sm text-faint">{{ p.location }}</p>
+{% if !p.r.cuisine.is_empty() %}<ul aria-label="Cuisine" class="mt-2 flex flex-wrap gap-1 px-1 text-xs">{% for c in p.r.cuisine %}<li class="rounded-full border border-black/25 px-2 py-0.5">{{ c }}</li>{% endfor %}</ul>{% endif %}
 {% if p.rating.is_some() %}
 <dl class="mt-4 space-y-1 px-1">{% for l in p.summary %}{% include "score.html" %}{% endfor %}</dl>
 {% else %}<p class="mt-4 px-1 font-mono text-xs uppercase">Not rated yet</p>{% endif %}

@@ -136,6 +136,10 @@ async function saveDraft() {
 
 /** Starting values of the form, or null if there is no such record. */
 function prepare() {
+  if (op === 'rename-cuisine') {
+    form.elements.from.append(...usedCuisines().map((name) => new Option(name)));
+    return {};
+  }
   if (op === 'add-visit') {
     const chosen = restaurants.find((r) => r.id === params.get('restaurant'));
     return chosen ? { restaurant: optionFor(chosen) } : {};
@@ -530,6 +534,175 @@ function setUpLookup(input) {
   form.elements.address.addEventListener('input', () => fill({ coordinates: '', place_id: '' }));
 }
 
+// ---- Cuisine picker: a searchable list with several choices, kept in a hidden field ----
+const fold = (s) =>
+  s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** Every cuisine in the journal, alphabetically. */
+const usedCuisines = () =>
+  [...new Set(restaurants.flatMap((r) => r.cuisine))].sort((a, b) => a.localeCompare(b));
+
+/** Returns a function that shows the hidden field's value again after it was filled in. */
+function setUpCuisines() {
+  const box = form.querySelector('[data-cuisines]');
+  if (!box) return () => {};
+  const field = form.elements.cuisine;
+  const search = box.querySelector('[data-search]');
+  const options = box.querySelector('[data-options]');
+  const used = usedCuisines();
+  const groups = [
+    ['In the journal', used],
+    ...JSON.parse(document.getElementById('cuisines').textContent).map(([group, names]) => [
+      group,
+      names.filter((n) => !used.some((u) => fold(u) === fold(n))),
+    ]),
+  ];
+  const all = groups.flatMap(([, names]) => names);
+  const chosen = () => field.value.split(',').map((c) => c.trim()).filter(Boolean);
+  const isChosen = (name) => chosen().some((c) => fold(c) === fold(name));
+  options.id = `${op}-cuisines`;
+  search.setAttribute('aria-controls', options.id);
+  let active = -1;
+
+  function toggle(name) {
+    const clean = name.replace(/[,\s]+/g, ' ').trim();
+    if (!fold(clean)) return;
+    const known = all.find((n) => fold(n) === fold(clean)) ?? clean;
+    const rest = chosen().filter((c) => fold(c) !== fold(known));
+    field.value = (isChosen(known) ? rest : [...rest, known]).join(', ');
+    field.dispatchEvent(new Event('input', { bubbles: true })); // keeps the draft
+    search.value = '';
+    drawChosen();
+  }
+
+  function drawChosen() {
+    search.setCustomValidity('');
+    box.querySelector('[data-chosen]').replaceChildren(
+      ...chosen().map((name) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className =
+          'rounded-full bg-white py-2 pr-3 pl-4 text-sm font-medium text-black hover:bg-lemon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lemon';
+        button.textContent = `${name} ×`;
+        button.setAttribute('aria-label', `Remove ${name}`);
+        button.addEventListener('click', () => {
+          toggle(name);
+          search.focus();
+        });
+        const row = document.createElement('li');
+        row.append(button);
+        return row;
+      }),
+    );
+  }
+
+  const rows = () => [...options.querySelectorAll('[role="option"]')];
+  function highlight(index) {
+    const list = rows();
+    active = index === null || !list.length ? -1 : (index + list.length) % list.length;
+    list.forEach((row, i) => row.classList.toggle('bg-edge', i === active));
+    if (active < 0) return search.removeAttribute('aria-activedescendant');
+    search.setAttribute('aria-activedescendant', list[active].id);
+    list[active].scrollIntoView({ block: 'nearest' });
+  }
+
+  function open() {
+    const text = fold(search.value);
+    const scroll = options.scrollTop;
+    let count = 0;
+    const option = (name, label) => {
+      const row = document.createElement('div');
+      row.id = `${options.id}-${count++}`;
+      row.role = 'option';
+      row.ariaSelected = String(isChosen(name));
+      row.dataset.name = name;
+      row.className =
+        "flex cursor-pointer justify-between px-3 py-2.5 hover:bg-edge aria-selected:text-lemon aria-selected:after:content-['✓']";
+      row.textContent = label ?? name;
+      return row;
+    };
+    const drawn = groups.flatMap(([group, names]) => {
+      const found = names.filter((n) => ` ${fold(n)}`.includes(` ${text}`) || fold(group).startsWith(text));
+      if (!found.length) return [];
+      const part = document.createElement('div');
+      part.role = 'group';
+      part.ariaLabel = group;
+      const heading = document.createElement('div');
+      heading.ariaHidden = 'true';
+      heading.className = 'sticky top-0 bg-raised px-3 pt-3 pb-1 text-sm text-dim';
+      heading.textContent = group;
+      part.append(heading, ...found.map((n) => option(n)));
+      return [part];
+    });
+    const exact = all.find((n) => fold(n) === text);
+    if (text && !exact && !isChosen(search.value))
+      drawn.push(option(search.value, `Add “${search.value.trim()}”`));
+    options.replaceChildren(...drawn);
+    options.classList.remove('hidden');
+    search.ariaExpanded = 'true';
+    // Enter picks the exact match, else the first one. “Add” comes last.
+    if (text) highlight(Math.max(0, rows().findIndex((r) => r.dataset.name === exact)));
+    else {
+      highlight(null);
+      options.scrollTop = scroll;
+    }
+  }
+  function close() {
+    options.classList.add('hidden');
+    search.ariaExpanded = 'false';
+    search.removeAttribute('aria-activedescendant');
+    active = -1;
+  }
+
+  search.addEventListener('focus', open);
+  search.addEventListener('click', open);
+  search.addEventListener('blur', () => {
+    close();
+    // Half-typed text would otherwise be lost without a word.
+    search.setCustomValidity(search.value.trim() ? 'Pick or add this cuisine, or clear the box.' : '');
+  });
+  search.addEventListener('input', (event) => {
+    event.stopPropagation(); // not part of the draft until picked
+    search.setCustomValidity('');
+    if (search.value.includes(',')) toggle(search.value);
+    open();
+  });
+  search.addEventListener('keydown', (event) => {
+    if (event.isComposing) return;
+    const closed = options.classList.contains('hidden');
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (closed) open();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      highlight(active < 0 ? (step > 0 ? 0 : -1) : active + step);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (closed) return open();
+      const name = rows()[active]?.dataset.name;
+      if (name) {
+        toggle(name);
+        open();
+      }
+    } else if (event.key === 'Escape' && !closed) {
+      event.preventDefault();
+      close();
+    } else if (event.key === 'Backspace' && !search.value && chosen().length) {
+      toggle(chosen().at(-1));
+      open();
+    }
+  });
+  options.addEventListener('pointerdown', (event) => event.preventDefault()); // keep typing
+  options.addEventListener('mousedown', (event) => event.preventDefault());
+  options.addEventListener('click', (event) => {
+    const name = event.target.closest('[role="option"]')?.dataset.name;
+    if (!name) return;
+    toggle(name);
+    open();
+  });
+  drawChosen();
+  return drawChosen;
+}
+
 /** Address fields appear only for a restaurant the journal doesn't have yet. */
 function showNewPlace() {
   const box = form.querySelector('[data-new-place]');
@@ -542,7 +715,7 @@ function showNewPlace() {
 async function start() {
   if (!form) return location.replace(location.pathname);
   document.getElementById('title').textContent =
-    { 'edit-visit': 'Edit visit', 'edit-restaurant': 'Edit restaurant', 'delete-record': 'Delete' }[op] ??
+    { 'edit-visit': 'Edit visit', 'edit-restaurant': 'Edit restaurant', 'rename-cuisine': 'Rename a cuisine', 'delete-record': 'Delete' }[op] ??
     'Add a review';
   const original = prepare();
   if (!original) {
@@ -572,6 +745,7 @@ async function start() {
   const lookup = form.querySelector('[data-lookup]');
   if (lookup) setUpLookup(lookup);
 
+  const drawCuisines = setUpCuisines();
   const draft = await store('readonly', (s) => s.get(draftKey));
   if (draft && op === 'edit-visit' && draft.values.version !== original.version) {
     say('The visit changed after you started this draft, so the current version is shown.');
@@ -580,6 +754,7 @@ async function start() {
     newId = draft.newId ?? newId;
     say('Draft restored. It is not saved to the journal yet. Photos are not kept in drafts.');
   }
+  drawCuisines();
   showNewPlace();
   await showDrafts();
 }

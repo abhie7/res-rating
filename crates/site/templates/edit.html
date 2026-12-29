@@ -2,7 +2,7 @@
 {% block title %}Add or edit | Food Journal{% endblock %}
 {% block csp_script %} 'wasm-unsafe-eval'{% endblock %}
 {% block csp_connect %} https://photon.komoot.io{% if !s.local() %} {{ s.api_origin() }}{% endif %}{% endblock %}
-{% block head %}<meta name="robots" content="noindex"><script type="application/json" id="context">{{ s.json|safe }}</script><script type="module" src="{{ s.edit_js }}" data-restaurants="{{ s.restaurants_json }}" data-visits="{{ s.visits_json }}"></script>{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><script type="application/json" id="context">{{ s.json|safe }}</script><script type="application/json" id="cuisines">{{ cuisines|safe }}</script><script type="module" src="{{ s.edit_js }}" data-restaurants="{{ s.restaurants_json }}" data-visits="{{ s.visits_json }}"></script>{% endblock %}
 {% block content %}
 <h1 class="text-5xl leading-none font-medium tracking-tight sm:text-7xl" id="title">Add a review</h1>
 {% let field = "mt-1 block w-full min-w-0 rounded-lg border border-edge bg-raised px-3 py-2.5 text-base text-white placeholder:text-dim focus-visible:outline-2 focus-visible:outline-lemon user-invalid:border-cherry" %}
@@ -39,11 +39,11 @@
 <p data-status role="status" class="mt-1 text-sm text-dim">Type 3 letters to look it up.</p>
 </div>
 <label class="{{ label }}">Address<input class="{{ field }}" name="address" required maxlength="300"></label>
-<div class="grid gap-5 sm:grid-cols-3">
+<div class="grid gap-5 sm:grid-cols-2">
 <label class="{{ label }}">City<input class="{{ field }}" name="city" value="Bengaluru" required maxlength="100"></label>
 <label class="{{ label }}">Country<input class="{{ field }}" name="country" value="India" required maxlength="100"></label>
-<label class="{{ label }}">Cuisine<input class="{{ field }}" name="cuisine" placeholder="Malaysian, Cafe" maxlength="200"></label>
 </div>
+{% include "cuisine.html" %}
 <input type="hidden" name="coordinates"><input type="hidden" name="place_id">
 <label class="{{ label }}">Photo of the place<input class="{{ field }}" type="file" name="photo" accept="image/*"></label>
 <label data-remove-photo hidden class="flex items-center gap-3 text-dim"><input class="size-5" type="checkbox" name="remove_photo">Remove the current photo</label>
@@ -61,11 +61,11 @@
 <fieldset data-new-place hidden disabled class="space-y-5 rounded-2xl border border-edge p-4">
 <legend class="px-2 text-sm">New restaurant</legend>
 <label class="{{ label }}">Address<input class="{{ field }}" name="address" required maxlength="300"></label>
-<div class="grid gap-5 sm:grid-cols-3">
+<div class="grid gap-5 sm:grid-cols-2">
 <label class="{{ label }}">City<input class="{{ field }}" name="city" value="Bengaluru" required maxlength="100"></label>
 <label class="{{ label }}">Country<input class="{{ field }}" name="country" value="India" required maxlength="100"></label>
-<label class="{{ label }}">Cuisine<input class="{{ field }}" name="cuisine" placeholder="Malaysian, Cafe" maxlength="200"></label>
 </div>
+{% include "cuisine.html" %}
 <input type="hidden" name="coordinates"><input type="hidden" name="place_id">
 </fieldset>
 {% else %}
@@ -92,6 +92,15 @@
 <button class="{{ submit }}">Save</button>
 </form>
 {% endfor %}
+
+<form data-op="rename-cuisine" class="hidden max-w-2xl space-y-5" autocomplete="off">
+<p class="text-dim">This changes it on every restaurant. To merge two cuisines, use the other one's name.</p>
+<label class="relative {{ label }}">Cuisine
+<select class="{{ field }} appearance-none pr-10" name="from" required></select>
+<svg class="pointer-events-none absolute right-4 bottom-4 size-4 fill-none stroke-current stroke-2" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></label>
+<label class="{{ label }}">New name<input class="{{ field }}" name="to" required maxlength="40" pattern="[^,]+" title="One name, without commas"></label>
+<button class="{{ submit }}">Rename</button>
+</form>
 
 <form data-op="delete-record" class="hidden max-w-2xl space-y-5" autocomplete="off">
 <h2 class="text-3xl font-medium" data-heading></h2>
