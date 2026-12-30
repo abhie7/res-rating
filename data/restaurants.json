@@ -913,5 +913,56 @@
     "created_at": "2026-12-29T16:14:25.775Z",
     "updated_at": "2026-12-29T16:15:19.850Z",
     "version": 2
+  },
+  {
+    "id": "dcc77fab-1c3f-4e17-aee2-0b66d982b986",
+    "name": "Beyondburg Inc.",
+    "address": "16/1 St. Mark's Road, Shanthala Nagar",
+    "city": "Bengaluru",
+    "country": "India",
+    "latitude": 12.9715351,
+    "longitude": 77.6008446,
+    "cuisine": [
+      "American",
+      "Hamburger",
+      "Sandwiches",
+      "Diner",
+      "Fast Food"
+    ],
+    "external_place_id": "osm:N13013588715",
+    "images": [
+      "eab659d3-3933-4341-bd1d-43d0390fa5d0.jpg",
+      "06dddad0-e76d-4954-8929-279427312ebd.jpg",
+      "da4877f7-ae22-4d14-a88e-d1dacbbe7880.jpg",
+      "3aee9d7a-583a-4414-a610-a3a9f6d276e4.jpg"
+    ],
+    "visited_at": "2026-12-30",
+    "bill_amount_paise": 232100,
+    "people_count": 2,
+    "best_dishes": [
+      "Birria Burger",
+      "Brisket Burger",
+      "Animal Fries",
+      "Mint Matcha Freeze"
+    ],
+    "verdict": "One of the best burger joints out there. You gotta try it.",
+    "notes": "Seating is uncomfortable and you will get literal shit seats if its crowded. No reservations so good luck.",
+    "ratings": {
+      "ambience": 350,
+      "comfort": 200,
+      "drinks": 375,
+      "hospitality": 400,
+      "hygiene": 400,
+      "location": 400,
+      "noise": 400,
+      "portion": 450,
+      "quality": 450,
+      "taste": 500,
+      "vfm": 450,
+      "waiting_time": 450
+    },
+    "created_at": "2026-12-30T17:13:56.305Z",
+    "updated_at": "2026-12-30T17:13:56.305Z",
+    "version": 1
   }
 ]
